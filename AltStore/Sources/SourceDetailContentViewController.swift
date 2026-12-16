@@ -1,0 +1,290 @@
+//
+//  SourcesDetailContentViewController.swift
+//  AltStore
+//
+//  Created by Riley Testut on 3/8/23.
+//  Copyright © 2023 Riley Testut. All rights reserved.
+//
+
+@preconcurrency import UIKit
+import CoreData
+
+import Nuke
+
+private let sectionInset = 20.0
+
+extension SourceDetailContentViewController
+{
+    private enum Section: Int
+    {
+        case featuredApps
+    }
+}
+
+public final class SourceDetailContentViewController: UICollectionViewController
+{
+    let source: Source
+    
+    private lazy var dataSource = self.makeDataSource()
+    private lazy var appsDataSource = self.makeAppsDataSource()
+    
+    public override var collectionViewLayout: UICollectionViewCompositionalLayout {
+        return self.collectionView.collectionViewLayout as! UICollectionViewCompositionalLayout
+    }
+            
+    init?(source: Source, coder: NSCoder)
+    {
+        self.source = source
+        
+        super.init(coder: coder)
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    public override func viewDidLoad()
+    {
+        super.viewDidLoad()
+        
+        self.collectionView.backgroundColor = .altBackground
+        self.collectionView.scrollsToTop = true
+        
+        let collectionViewLayout = self.makeLayout(source: self.source)
+        self.collectionView.collectionViewLayout = collectionViewLayout
+        
+        self.dataSource.proxy = self
+        self.collectionView.dataSource = self.dataSource
+        self.collectionView.prefetchDataSource = self.dataSource
+        self.dataSource.contentView = self.collectionView
+        
+        let context = self.source.managedObjectContext ?? DatabaseManager.shared.viewContext
+        NotificationCenter.default.addObserver(self, selector: #selector(SourceDetailContentViewController.didChangeApps), name: NSManagedObjectContext.didChangeObjectsNotification, object: context)
+    }
+    
+    public override func viewSafeAreaInsetsDidChange()
+    {
+        super.viewSafeAreaInsetsDidChange()
+        
+        // Add sectionInset to safeAreaInsets.bottom.
+        self.collectionView.contentInset = UIEdgeInsets(top: sectionInset, left: 0, bottom: self.view.safeAreaInsets.bottom + sectionInset, right: 0)
+    }
+    
+    public override func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool
+    {
+        var viewController = self.parent
+        while let currentViewController = viewController
+        {
+            if let container = currentViewController as? ScrollToTopContainer
+            {
+                container.scrollToTop(animated: true)
+                break
+            }
+            
+            viewController = currentViewController.parent
+        }
+        
+        return false
+    }
+}
+
+private extension SourceDetailContentViewController
+{
+    func makeLayout(source: Source) -> UICollectionViewCompositionalLayout
+    {
+        let layoutConfig = UICollectionViewCompositionalLayoutConfiguration()
+        layoutConfig.interSectionSpacing = 10
+        
+        let layout = UICollectionViewCompositionalLayout(sectionProvider: { (sectionIndex, layoutEnvironment) -> NSCollectionLayoutSection? in
+            guard let section = Section(rawValue: sectionIndex) else { return nil }
+                        
+            switch section
+            {
+            case .featuredApps:
+                let itemSize = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1.0), heightDimension: .absolute(60))
+                let item = NSCollectionLayoutItem(layoutSize: itemSize)
+                
+                let group = NSCollectionLayoutGroup.vertical(layoutSize: itemSize, subitems: [item])
+                
+                let layoutSection = NSCollectionLayoutSection(group: group)
+                layoutSection.interGroupSpacing = 12
+                layoutSection.contentInsets = NSDirectionalEdgeInsets(top: 15, leading: sectionInset, bottom: 4, trailing: sectionInset)
+                layoutSection.orthogonalScrollingBehavior = .none
+                return layoutSection
+            }
+        }, configuration: layoutConfig)
+
+        return layout
+    }
+    
+    func makeDataSource() -> CompositeCollectionViewPrefetchingDataSource<NSManagedObject, UIImage>
+    {
+        let dataSource = CompositeCollectionViewPrefetchingDataSource<NSManagedObject, UIImage>(dataSources: [self.appsDataSource])
+        return dataSource
+    }
+    
+    func makeAppsDataSource() -> ArrayCollectionViewPrefetchingDataSource<StoreApp, UIImage>
+    {
+        let featuredApps = self.source.effectiveFeaturedApps
+        
+        let dataSource = ArrayCollectionViewPrefetchingDataSource<StoreApp, UIImage>(items: featuredApps)
+        dataSource.cellIdentifierHandler = { _ in "AppCell" }
+        dataSource.predicate = StoreApp.visibleAppsPredicateIncludingStoreApp
+        dataSource.cellConfigurationHandler = { [weak self] (cell, storeApp, indexPath) in
+            guard let self else { return }
+            
+            let cell = cell as! AppBannerCollectionViewCell
+            
+            // For some reason, setting cell.layoutMargins = .zero does not update cell.contentView.layoutMargins.
+            cell.layoutMargins = .zero
+            cell.contentView.layoutMargins = .zero
+            cell.backgroundColor = .clear
+            cell.contentView.backgroundColor = .clear
+            
+            cell.bannerView.configureForCompactRow(for: storeApp)
+            cell.bannerView.button.isIndicatingActivity = false
+            cell.bannerView.button.addTarget(self, action: #selector(SourceDetailContentViewController.performAppAction(_:)), for: .primaryActionTriggered)
+            
+            cell.bannerView.iconImageView.image = nil
+            cell.bannerView.iconImageView.isIndicatingActivity = true
+        }
+        dataSource.prefetchHandler = { (storeApp, indexPath) in
+            return try await ImagePipeline.shared.image(for: storeApp.iconURL)
+        }
+        dataSource.prefetchCompletionHandler = { [weak dataSource] (cell, image, indexPath, error) in
+            let cell = cell as! AppBannerCollectionViewCell
+            cell.bannerView.iconImageView.image = image
+            cell.bannerView.iconImageView.isIndicatingActivity = false
+            
+            if let error, let dataSource
+            {
+                let app = dataSource.item(at: indexPath)
+                debugLog("Failed to fetch app icon from \(app.iconURL). \(error.localizedDescription)")
+            }
+        }
+        
+        return dataSource
+    }
+}
+
+extension SourceDetailContentViewController
+{
+    public override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath)
+    {
+        let item = self.dataSource.item(at: indexPath)
+        
+        switch item
+        {
+        case let storeApp as StoreApp:
+            let appViewController = AppViewController.makeAppViewController(app: storeApp)
+            self.navigationController?.pushViewController(appViewController, animated: true)
+            
+        default: break
+        }
+    }
+}
+
+private extension SourceDetailContentViewController
+{
+    @objc func performAppAction(_ sender: PillButton)
+    {
+        let point = self.collectionView.convert(sender.center, from: sender.superview)
+        guard let indexPath = self.collectionView.indexPathForItem(at: point) else { return }
+        
+        let storeApp = self.dataSource.item(at: indexPath) as! StoreApp
+        
+        // if let installedApp = storeApp.installedApp, !installedApp.isUpdateAvailable
+        if let installedApp = storeApp.installedApp, !installedApp.hasUpdate
+        {
+            self.open(installedApp)
+        }
+        else
+        {
+            sender.isIndicatingActivity = true
+            
+            Task {
+                await self.downloadApp(storeApp, sender: sender)
+                sender.isIndicatingActivity = false
+            }
+        }
+    }
+    
+    @MainActor
+    func downloadApp(_ storeApp: StoreApp, sender: PillButton) async
+    {
+        let confirmed = await withCheckedContinuation { continuation in
+            InstallAppDialog.present(storeApp: storeApp, from: self) {
+                continuation.resume(returning: true)
+            } onCancel: {
+                continuation.resume(returning: false)
+            }
+        }
+        guard confirmed else { return }
+        
+        do
+        {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                // if let installedApp = storeApp.installedApp, installedApp.isUpdateAvailable
+                if let installedApp = storeApp.installedApp, installedApp.hasUpdate
+                {
+                    let progress = AppManager.shared.update(installedApp, presentingViewController: self) { result in
+                        continuation.resume(with: result.map { _ in () })
+                    }
+                    
+                    sender.progress = progress
+                }
+                else
+                {
+                    let group = AppManager.shared.install(.app(storeApp), presentingViewController: self) { result in
+                        continuation.resume(with: result.map { _ in () })
+                    }
+                    
+                    sender.progress = group.progress
+                }
+            }
+        }
+        catch is CancellationError {}
+        catch OperationError.cancelled {}
+        catch
+        {
+            let toastView = ToastView(error: error)
+            toastView.opensErrorLog = true
+            toastView.show(in: self)
+        }
+        
+        sender.progress = nil
+        if let index = self.appsDataSource.items.firstIndex(of: storeApp) {
+            let indexPath = IndexPath(item: index, section: Section.featuredApps.rawValue)
+            UIView.performWithoutAnimation {
+                self.collectionView.reloadItems(at: [indexPath])
+            }
+        }
+    }
+    
+    func open(_ installedApp: InstalledApp)
+    {
+        UIApplication.shared.open(installedApp.openAppURL)
+    }
+    
+    @objc func didChangeApps(_ notification: Notification)
+    {
+        // Make sure to include refreshed objects to catch all merged changes.
+        let updatedObjects = notification.userInfo?[NSUpdatedObjectsKey] as? Set<NSManagedObject> ?? []
+        let refreshedObjects = notification.userInfo?[NSRefreshedObjectsKey] as? Set<NSManagedObject> ?? []
+        
+        let changedAppIndexes = updatedObjects.union(refreshedObjects).compactMap { $0 as? StoreApp }.compactMap { self.appsDataSource.items.firstIndex(of: $0) }
+        let indexPaths = changedAppIndexes.map { IndexPath(item: $0, section: Section.featuredApps.rawValue) }
+        
+        guard !indexPaths.isEmpty else { return }
+        
+        // Async so that AppManager.installationProgress(for:) is nil when we update.
+        DispatchQueue.main.async {
+            self.collectionView.reloadItems(at: indexPaths)
+        }
+    }
+}
+
+extension SourceDetailContentViewController: ScrollableContentViewController
+{
+    var scrollView: UIScrollView { self.collectionView }
+}
