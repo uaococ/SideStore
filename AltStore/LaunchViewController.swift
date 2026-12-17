@@ -26,7 +26,6 @@ final class LaunchViewController: UIViewController {
         debugLog("[LaunchViewController] viewDidLoad()")
         destinationViewController = storyboard!.instantiateViewController(withIdentifier: "tabBarController") as? TabBarController
 
-        #if !os(tvOS)
             if !UserDefaults.standard.hasCompletedOnboarding {
                 let hostingController = UIHostingController(rootView: OnboardingView { [weak self] in
                     Task { @MainActor in
@@ -36,7 +35,6 @@ final class LaunchViewController: UIViewController {
                 embed(child: hostingController)
                 return
             }
-        #endif
 
         let splashHosting = UIHostingController(rootView: SplashView(viewModel: splashViewModel))
         embed(child: splashHosting)
@@ -163,7 +161,6 @@ final class LaunchViewController: UIViewController {
     func finishLaunching() async {
         guard !didFinishLaunching else { return }
 
-        #if !os(tvOS)
             if !UserDefaults.standard.hasCompletedOnboarding {
                 await AppManager.shared.reconcileInstalledApps()
                 AppManager.shared.updateAllSources { _ in }
@@ -171,7 +168,6 @@ final class LaunchViewController: UIViewController {
                 didFinishLaunching = true
                 return
             }
-        #endif
 
         didFinishLaunching = true
         

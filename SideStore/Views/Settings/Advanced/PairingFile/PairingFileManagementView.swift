@@ -11,8 +11,8 @@ import UniformTypeIdentifiers
 import MinimuxerCommon
 
 private extension Color {
-    static let settingsRowBackground = Color.white
-    static let settingsDivider = Color.black.opacity(0.1)
+    static let settingsRowBackground = Color(uiColor: .secondarySystemGroupedBackground)
+    static let settingsDivider = Color(uiColor: .separator)
 }
 
 struct PairingFileManagementView: View {
@@ -32,9 +32,7 @@ struct PairingFileManagementView: View {
         }
         .background(Color(uiColor: .settingsBackground).ignoresSafeArea())
         .navigationTitle("Pairing File Management")
-        #if !os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
-        #endif
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 SwiftUI.Button {
@@ -48,14 +46,12 @@ struct PairingFileManagementView: View {
         .onAppear {
             viewModel.refresh()
         }
-        #if !os(tvOS)
         .fileImporter(
             isPresented: $viewModel.showFileImporter,
             allowedContentTypes: viewModel.allowedPairingTypes
         ) { result in
             viewModel.handleImportResult(result)
         }
-        #endif
         .alert(item: $viewModel.activeAlert) { alert in
             switch alert {
             case .deleteConfirmation(let proto):

@@ -43,9 +43,7 @@ extension UIViewController
 {
     func applyPhoneTitleMargin()
     {
-        #if os(iOS)
         guard UIDevice.current.userInterfaceIdiom == .phone, let navigationBar = self.navigationController?.navigationBar else { return }
         if navigationBar.layoutMargins.left != 20 { navigationBar.layoutMargins.left = 20 }
-        #endif
     }
 }

@@ -83,7 +83,6 @@ struct AppIDsListView: View {
                             }
                             .padding(.vertical, 2)
                         }
-                        #if !os(tvOS)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             SwiftUI.Button(role: .destructive) {
                                 appIDToDelete = appID
@@ -92,7 +91,6 @@ struct AppIDsListView: View {
                                 Label("Delete", systemImage: "trash")
                             }
                         }
-                        #endif
                         .contextMenu {
                             SwiftUI.Button(role: .destructive) {
                                 appIDToDelete = appID
@@ -105,12 +103,8 @@ struct AppIDsListView: View {
                 }
             }
         }
-        #if !os(tvOS)
         .listStyle(InsetGroupedListStyle())
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search App IDs")
-        #else
-        .listStyle(GroupedListStyle())
-        #endif
         .navigationTitle("App IDs")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {

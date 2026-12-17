@@ -17,11 +17,7 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            #if !os(tvOS)
                 Color(.systemBackground).ignoresSafeArea()
-            #else
-                Color.black.ignoresSafeArea()
-            #endif
 
             VStack(spacing: 0) {
                 topBar
@@ -46,7 +42,6 @@ struct OnboardingView: View {
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
                 .animation(.easeInOut(duration: 0.25), value: currentStep)
-                #if !os(tvOS)
                     .highPriorityGesture(
                         DragGesture().onEnded { value in
                             if value.translation.width > 50, currentStep > 0, currentStep < totalSteps - 1 {
@@ -56,7 +51,6 @@ struct OnboardingView: View {
                             }
                         }
                     )
-                #endif
             }
         }
     }
@@ -236,7 +230,6 @@ private struct PairingFileStep: View {
             }
 
             VStack(spacing: 12) {
-                #if !os(tvOS)
                     SwiftUI.Button(action: { isShowingFilePicker = true }) {
                         HStack(spacing: 8) {
                             Image(systemName: "square.and.arrow.down")
@@ -259,7 +252,6 @@ private struct PairingFileStep: View {
                             .font(.footnote)
                             .foregroundColor(.accentColor)
                     }
-                #endif
 
                 if let errorMessage {
                     Text(errorMessage)
@@ -298,7 +290,6 @@ private struct PairingFileStep: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 16)
         }
-        #if !os(tvOS)
         .fileImporter(
             isPresented: $isShowingFilePicker,
             allowedContentTypes: contentTypes,
@@ -319,7 +310,6 @@ private struct PairingFileStep: View {
                 errorMessage = error.localizedDescription
             }
         }
-        #endif
     }
 }
 
@@ -360,11 +350,7 @@ private struct LocalDevVPNStep: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 24))
                         .foregroundColor(.green)
-                    #if !os(tvOS)
                         .background(Circle().fill(Color(.systemBackground)))
-                    #else
-                        .background(Circle().fill(Color.black))
-                    #endif
                         .offset(x: 4, y: 4)
                         .transition(.scale.combined(with: .opacity))
                 }

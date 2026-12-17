@@ -177,36 +177,3 @@ public class UnBufferedConsoleLogger<T: OutputStream>: AbstractConsoleLogger<T> 
     }
 }
 
-public class BufferedConsoleLogger<T: OutputStream>: AbstractConsoleLogger<T> {
-
-    // Buffer size (bytes) and storage
-    private let maxBufferSize: Int
-    private var bufferedData = Data()
-    
-    required init(stream: T, bufferSize: Int = 1024) {
-        self.maxBufferSize = bufferSize
-        try! super.init(stream: stream)
-    }
-    
-    override func writeData(_ data: Data) throws {
-        // Append data to buffer
-        self.bufferedData.append(data)
-        
-        // Check if the buffer is full and flush
-        if self.bufferedData.count >= self.maxBufferSize {
-            self.flushBuffer()
-        }
-    }
-    
-    private func flushBuffer() {
-        // Write all buffered data to the stream
-        ostream.write(bufferedData)
-        bufferedData.removeAll()
-    }
-
-    override func stopCapturing() {
-        // Flush buffer and close the file handles first
-        flushBuffer()
-        super.stopCapturing()
-    }
-}

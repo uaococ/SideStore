@@ -20,11 +20,7 @@ public enum AppImportSourceMode: String, CaseIterable, Identifiable, Sendable {
         case .prompt:
             return "Prompt User"
         case .files:
-            #if !os(tvOS)
             return "Files App"
-            #else
-            return "Web Upload"
-            #endif
         case .url:
             return "URL"
         }
@@ -43,7 +39,6 @@ public enum InstallAppDialog {
     ) {
         switch mode {
         case .prompt:
-            #if !os(tvOS)
             let alertController = UIAlertController(
                 title: NSLocalizedString("Install App", comment: ""),
                 message: nil,
@@ -55,16 +50,6 @@ public enum InstallAppDialog {
             alertController.addAction(UIAlertAction(title: NSLocalizedString("Choose from Files", comment: ""), style: .default) { _ in
                 onChooseFiles()
             })
-            #else
-            let alertController = UIAlertController(
-                title: NSLocalizedString("Install App", comment: ""),
-                message: NSLocalizedString("Choose an installation method:", comment: ""),
-                preferredStyle: .alert
-            )
-            alertController.addAction(UIAlertAction(title: NSLocalizedString("Upload via Web", comment: ""), style: .default) { _ in
-                onChooseFiles()
-            })
-            #endif
             
             alertController.addAction(UIAlertAction(title: NSLocalizedString("Install from URL", comment: ""), style: .default) { _ in
                 self.presentURLInputDialog(from: presentingVC, onConfirm: onConfirm)

@@ -24,9 +24,7 @@ struct AppInfoView: View {
     @State private var toastMessage: String = ""
     @State private var showResignedProfile: Bool = true
     @State private var showResignedInfoPlist: Bool = true
-    #if !os(tvOS)
     @State private var shareSheetItem: ShareableURLItem? = nil
-    #endif
 
     private var isSideStoreSelf: Bool {
         installedApp.resignedBundleIdentifier.isAltStoreAppID
@@ -170,7 +168,6 @@ struct AppInfoView: View {
                                         .foregroundColor(.secondary)
                                 }
                             }
-                            #if !os(tvOS)
                             .contextMenu {
                                 SwiftUI.Button {
                                     showResignedProfile.toggle()
@@ -186,7 +183,6 @@ struct AppInfoView: View {
                                     }
                                 }
                             }
-                            #endif
                         } else {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -226,7 +222,6 @@ struct AppInfoView: View {
                                 Text("View Info.plist (\(plist.count) keys)")
                                     .font(.subheadline)
                             }
-                            #if !os(tvOS)
                             .contextMenu {
                                 SwiftUI.Button {
                                     showResignedInfoPlist.toggle()
@@ -242,7 +237,6 @@ struct AppInfoView: View {
                                     }
                                 }
                             }
-                            #endif
                         } else {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -288,11 +282,7 @@ struct AppInfoView: View {
                     }
                 }
             }
-            #if !os(tvOS)
             .listStyle(InsetGroupedListStyle())
-            #else
-            .listStyle(GroupedListStyle())
-            #endif
             .navigationTitle("App Details")
             .navigationBarItems(trailing: SwiftUI.Button("Close") {
                 presentationMode.wrappedValue.dismiss()
@@ -300,11 +290,9 @@ struct AppInfoView: View {
             .overlay(
                 AppInfoToastView(isShowing: $isShowingToast, message: toastMessage)
             )
-            #if !os(tvOS)
             .sheet(item: $shareSheetItem) { item in
                 ActivityViewController(items: [item.url])
             }
-            #endif
         }
     }
     
@@ -324,9 +312,7 @@ struct ProvisioningProfileDetailView: View {
     @ObservedObject var certificatesViewModel: CertificatesViewModel
     @State private var isShowingToast = false
     @State private var toastMessage = ""
-    #if !os(tvOS)
     @State private var showingShareSheet = false
-    #endif
     
     private var shareURL: URL? {
         if let profileURL = profileURL, FileManager.default.fileExists(atPath: profileURL.path) {
@@ -387,7 +373,6 @@ struct ProvisioningProfileDetailView: View {
                 }
             }
         }
-        #if !os(tvOS)
         .listStyle(InsetGroupedListStyle())
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -403,9 +388,6 @@ struct ProvisioningProfileDetailView: View {
                 ActivityViewController(items: [url])
             }
         }
-        #else
-        .listStyle(GroupedListStyle())
-        #endif
         .navigationTitle("Profile Details")
         .interactiveDismissDisabled(true)
     }
@@ -490,7 +472,6 @@ struct ProfileInfoRow: View {
                 .foregroundColor(valueColor)
                 .multilineTextAlignment(.trailing)
         }
-        #if !os(tvOS)
         .contextMenu {
             SwiftUI.Button {
                 UIPasteboard.general.string = value
@@ -498,7 +479,6 @@ struct ProfileInfoRow: View {
                 Label("Copy", systemImage: "doc.on.doc")
             }
         }
-        #endif
     }
 }
 
@@ -517,7 +497,6 @@ struct EntitlementRow: View {
                 .foregroundColor(.primary)
         }
         .padding(.vertical, 4)
-        #if !os(tvOS)
         .contextMenu {
             SwiftUI.Button {
                 UIPasteboard.general.string = formatValue(value)
@@ -530,7 +509,6 @@ struct EntitlementRow: View {
                 Label("Copy Key", systemImage: "doc.on.doc")
             }
         }
-        #endif
     }
     
     private func formatValue(_ val: Any) -> String {
@@ -554,7 +532,6 @@ struct DeviceIDsView: View {
             HStack {
                 Text(udid)
                     .font(.system(.body, design: .monospaced))
-                #if !os(tvOS)
                 Spacer()
                 SwiftUI.Button(action: {
                     UIPasteboard.general.string = udid
@@ -563,7 +540,6 @@ struct DeviceIDsView: View {
                         .foregroundColor(.blue)
                 }
                 .buttonStyle(BorderlessButtonStyle())
-                #endif
             }
         }
         .navigationTitle("Device IDs")
@@ -580,9 +556,7 @@ struct ExtensionInfoView: View {
 
     @State private var showResignedProfile: Bool = true
     @State private var showResignedInfoPlist: Bool = true
-    #if !os(tvOS)
     @State private var shareSheetItem: ShareableURLItem? = nil
-    #endif
 
     // Resolve the .appex bundle URL by scanning PlugIns/ and matching bundle ID
     private var extensionURL: URL? {
@@ -736,7 +710,6 @@ struct ExtensionInfoView: View {
                                     .foregroundColor(.secondary)
                             }
                         }
-                        #if !os(tvOS)
                         .contextMenu {
                             SwiftUI.Button {
                                 showResignedProfile.toggle()
@@ -752,7 +725,6 @@ struct ExtensionInfoView: View {
                                 }
                             }
                         }
-                        #endif
                     } else {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -792,7 +764,6 @@ struct ExtensionInfoView: View {
                             Text("View Info.plist (\(plist.count) keys)")
                                 .font(.subheadline)
                         }
-                        #if !os(tvOS)
                         .contextMenu {
                             SwiftUI.Button {
                                 showResignedInfoPlist.toggle()
@@ -808,7 +779,6 @@ struct ExtensionInfoView: View {
                                 }
                             }
                         }
-                        #endif
                     } else {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -851,14 +821,10 @@ struct ExtensionInfoView: View {
                 }
             }
         }
-        #if !os(tvOS)
         .listStyle(InsetGroupedListStyle())
         .sheet(item: $shareSheetItem) { item in
             ActivityViewController(items: [item.url])
         }
-        #else
-        .listStyle(GroupedListStyle())
-        #endif
         .navigationTitle(appExtension.name)
         .interactiveDismissDisabled(true)
     }
@@ -999,12 +965,8 @@ struct BundleInspectorView: View {
                 }
             }
         }
-        #if !os(tvOS)
         .listStyle(InsetGroupedListStyle())
         .navigationBarTitleDisplayMode(.inline)
-        #else
-        .listStyle(GroupedListStyle())
-        #endif
         .navigationTitle(displayName)
         .interactiveDismissDisabled(true)
     }

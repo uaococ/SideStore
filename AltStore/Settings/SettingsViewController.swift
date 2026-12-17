@@ -8,13 +8,9 @@
 
 @preconcurrency import UIKit
 import SwiftUI
-#if !os(tvOS)
 import MessageUI
-#endif
 import Intents
-#if !os(tvOS)
 import IntentsUI
-#endif
 
 import SemanticVersion
 import SideSign
@@ -30,8 +26,6 @@ extension SettingsViewController
         case techyThings
         case betaTesting
         case advancedSettings
-        case diagnostics    // diagnostics section, will be enabled on release builds only on swipe down with 3 fingers 3 times
-        // case macDirtyCow
     }
     
     private enum AppRefreshRow: Int, CaseIterable
@@ -98,11 +92,6 @@ extension SettingsViewController
         case betaTrack
     }
 
-    private enum DiagnosticsRow: Int, CaseIterable
-    {
-        case developerOptions            // row 0 - Developer Options
-        case experimentalFeatures        // row 1 - Experimental Features
-    }
 }
 
 final class SettingsViewController: UITableViewController
@@ -120,8 +109,6 @@ final class SettingsViewController: UITableViewController
     @IBOutlet private var betaTrackLabel: UILabel!
     @IBOutlet private var betaTrackPopupButton: UIButton!
 
-    private var debugGestureCounter = 0
-    private weak var debugGestureTimer: Timer?
     
     @IBOutlet private var accountNameLabel: UILabel!
     @IBOutlet private var accountEmailLabel: UILabel!
@@ -131,23 +118,13 @@ final class SettingsViewController: UITableViewController
     @IBOutlet private var noIdleTimeoutSwitch: UISwitch!
     @IBOutlet private var disableAppLimitSwitch: UISwitch!
     @IBOutlet private var betaUpdatesSwitch: UISwitch!
-    @IBOutlet private var verboseOperationsLoggingSwitch: UISwitch!
-    @IBOutlet private var altSignVerboseLoggingSwitch: UISwitch!
-    @IBOutlet private var minimuxerVerboseLoggingSwitch: UISwitch!
-    @IBOutlet private var rotateLogsOnStartupSwitch: UISwitch!
-    
-    @IBOutlet private var disableResponseCachingSwitch: UISwitch!
     
     
     @IBOutlet private var versionLabel: UILabel!
     
-    @IBOutlet private var recreateDatabaseSwitch: UISwitch!
-    
-    #if !os(tvOS)
     override var preferredStatusBarStyle: UIStatusBarStyle {
         return .darkContent
     }
-    #endif
     
     private static var exportDBInProgress = false
     private static var deleteDBInProgress = false
@@ -195,13 +172,7 @@ final class SettingsViewController: UITableViewController
                          options: [.singleSelection, .displayInline], // Add displayInline
                          children: items
         )
-        #if !os(tvOS)
         betaTrackPopupButton.menu = menu
-        #else
-        if #available(tvOS 17.0, *) {
-            betaTrackPopupButton.menu = menu
-        }
-        #endif
 
         // Set initial state
         updateReleaseChannelButtonTitle()
@@ -289,7 +260,6 @@ final class SettingsViewController: UITableViewController
     {
         super.viewDidLoad()
         
-        #if !os(tvOS)
         // --- iOS 26 fix ---
         if #available(iOS 26.0, *) {
             let appearance = UINavigationBarAppearance()
@@ -298,19 +268,11 @@ final class SettingsViewController: UITableViewController
             navigationController?.navigationBar.standardAppearance = appearance
             navigationController?.navigationBar.scrollEdgeAppearance = appearance       // required for iOS 26, maybe enforce it in storyboard?
         }
-        #endif 
         let nib = UINib(nibName: "SettingsHeaderFooterView", bundle: nil)
         self.prototypeHeaderFooterView = nib.instantiate(withOwner: nil, options: nil)[0] as? SettingsHeaderFooterView
         
         self.tableView.register(nib, forHeaderFooterViewReuseIdentifier: "HeaderFooterView")
         
-        let debugModeGestureRecognizer = UISwipeGestureRecognizer(target: self, action: #selector(SettingsViewController.handleDebugModeGesture(_:)))
-        debugModeGestureRecognizer.delegate = self
-        debugModeGestureRecognizer.direction = .up
-        #if !os(tvOS)
-        debugModeGestureRecognizer.numberOfTouchesRequired = 3
-        #endif
-        self.tableView.addGestureRecognizer(debugModeGestureRecognizer)
         
         // set the version label to show in settings screen
         self.versionLabel.attributedText = getVersionAttributedString()
@@ -325,13 +287,11 @@ final class SettingsViewController: UITableViewController
         
         self.update()
         
-        #if !os(tvOS)
         if let appearance = self.tabBarController?.tabBar.standardAppearance
         {
             appearance.stackedLayoutAppearance.normal.badgeBackgroundColor = .altPrimary
             self.navigationController?.tabBarItem.scrollEdgeAppearance = appearance
         }
-        #endif
         
         configureReleaseChannelButton()
     }
@@ -353,15 +313,14 @@ final class SettingsViewController: UITableViewController
     }
     
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
-        if segue.identifier == "anisetteServers" || segue.identifier == "developerServices" || segue.identifier == "profileManagement" || segue.identifier == "certificateManagement" || segue.identifier == "diagnostics" {
+        if segue.identifier == "anisetteServers" || segue.identifier == "developerServices" || segue.identifier == "profileManagement" || segue.identifier == "certificateManagement" || segue.identifier == "advancedSettings" {
             let controller = segue.destination
             
-        #if !os(tvOS)
             if segue.identifier == "anisetteServers"        || 
                 segue.identifier == "developerServices"      ||
                 segue.identifier == "profileManagement"      ||
                 segue.identifier == "certificateManagement" || 
-                segue.identifier == "diagnostics"
+                segue.identifier == "advancedSettings"
             {
                 let appearance = UINavigationBarAppearance()
                 appearance.configureWithDefaultBackground()
@@ -371,7 +330,6 @@ final class SettingsViewController: UITableViewController
                 controller.navigationItem.standardAppearance = appearance
                 controller.navigationItem.scrollEdgeAppearance = appearance
             }
-        #endif
             
             // disable bottom tab bar since 'back' button is already available
 //            controller.hidesBottomBarWhenPushed = true
@@ -425,9 +383,7 @@ private extension SettingsViewController
         let appVersion = Bundle.Info.activeBundleVersion
         let iosVersion = "iOS \(UIDevice.current.systemVersion) (\(ProcessInfo.processInfo.operatingSystemBuild))"
         let fullText = "\(appVersion)\n\(iosVersion)"
-        #if !os(tvOS)
         UIPasteboard.general.string = fullText.hasPrefix("Version ") ? String(fullText.dropFirst("Version ".count)) : fullText
-        #endif
         
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.alignment = .center
@@ -487,14 +443,6 @@ private extension SettingsViewController
         self.betaUpdatesSwitch.isOn = UserDefaults.standard.isBetaUpdatesEnabled
         self.betaTrackPopupButton.isEnabled = UserDefaults.standard.isBetaUpdatesEnabled
 
-        // DiagnosticsRow
-        // DiagnosticsRow (managed via DeveloperOptionsView)
-        self.disableResponseCachingSwitch?.isOn = UserDefaults.standard.responseCachingDisabled
-        self.verboseOperationsLoggingSwitch?.isOn = UserDefaults.standard.isVerboseOperationsLoggingEnabled
-        self.altSignVerboseLoggingSwitch?.isOn = UserDefaults.standard.isAltSignVerboseLoggingEnabled
-        self.minimuxerVerboseLoggingSwitch?.isOn = UserDefaults.standard.isMinimuxerVerboseLoggingEnabled
-        self.rotateLogsOnStartupSwitch?.isOn = UserDefaults.standard.isRotateLogsOnStartupEnabled
-        self.recreateDatabaseSwitch?.isOn = UserDefaults.standard.recreateDatabaseOnNextStart
 
         if self.isViewLoaded
         {
@@ -619,14 +567,7 @@ private extension SettingsViewController
             
 
             
-        case .diagnostics:
-            settingsHeaderFooterView.primaryLabel.text = NSLocalizedString("DIAGNOSTICS", comment: "")
-            
-        // case .macDirtyCow:
-        //     if isHeader
-        //     {
-        //         settingsHeaderFooterView.primaryLabel.text = NSLocalizedString("MACDIRTYCOW", comment: "")
-        //     }
+
         //     else
         //     {
         //         settingsHeaderFooterView.secondaryLabel.text = NSLocalizedString("If you've removed the 3-sideloaded app limit via the MacDirtyCow exploit, disable this setting to sideload more than 3 apps at a time.", comment: "")
@@ -651,9 +592,6 @@ private extension SettingsViewController
     {
         switch section
         {
-        // case .macDirtyCow:
-        //     let isHidden = !(UserDefaults.standard.isCowExploitSupported && UserDefaults.standard.isDebugModeEnabled)
-        //     return isHidden
             
         default: return false
         }
@@ -736,58 +674,10 @@ private extension SettingsViewController
         }
     }
     
-    @IBAction func toggleVerboseOperationsLogging(_ sender: UISwitch) {
-        // update it in database
-        UserDefaults.standard.isVerboseOperationsLoggingEnabled = sender.isOn
-    }
 
-    @IBAction func toggleAltSignVerboseLogging(_ sender: UISwitch) {
-        // update it in database
-        UserDefaults.standard.isAltSignVerboseLoggingEnabled = sender.isOn
-        AltSign.setLogging(sender.isOn)
-    }
 
-    @IBAction func toggleMinimuxerVerboseLogging(_ sender: UISwitch) {
-        // update it in database
-        UserDefaults.standard.isMinimuxerVerboseLoggingEnabled = sender.isOn
-        minimuxerSetLogging(sender.isOn)
-    }
 
-    @IBAction func toggleRotateLogsOnStartup(_ sender: UISwitch) {
-        UserDefaults.standard.isRotateLogsOnStartupEnabled = sender.isOn
-        let suffixFormat: SuffixFormat = sender.isOn ? .timestamp : .none
-        let appDelegate = UIApplication.shared.delegate as! AppDelegate
-        appDelegate.consoleLog.updateConfiguration(baseName: "console", suffixFormat: suffixFormat, policy: .immediate)
-    }
 
-    @IBAction func toggleRecreateDatabaseSwitch(_ sender: UISwitch) {
-        // Update the setting in UserDefaults
-        UserDefaults.standard.recreateDatabaseOnNextStart = sender.isOn
-
-        guard sender.isOn else { return }
-        
-        DispatchQueue.global().async {
-            for time in (1...3).reversed() {
-                DispatchQueue.main.async {
-                    guard UserDefaults.standard.recreateDatabaseOnNextStart else {
-                        return
-                    }
-                    let toast = ToastView(text: "Database Delete Scheduled on Next Launch", detailText: "App is closing in \(time) seconds...")
-                    toast.tintColor = .altPrimary
-                    toast.preferredDuration = 1
-                    toast.show(in: self)
-                }
-                sleep(1) // Background sleep
-            }
-
-            DispatchQueue.main.async {
-                guard UserDefaults.standard.recreateDatabaseOnNextStart else {
-                    return
-                }
-                exit(0)
-            }
-        }
-    }
 
     
     @IBAction func toggleEnableBetaUpdates(_ sender: UISwitch) {
@@ -810,12 +700,7 @@ private extension SettingsViewController
         UserDefaults.standard.isIdleTimeoutDisableEnabled = sender.isOn
     }
     
-    @IBAction func toggleDisableResponseCaching(_ sender: UISwitch)
-    {
-        UserDefaults.standard.responseCachingDisabled = sender.isOn
-    }
     
-    #if !os(tvOS)
     func addRefreshAppsShortcut()
     {
         guard let shortcut = INShortcut(intent: INInteraction.refreshAllApps().intent) else { return }
@@ -825,7 +710,6 @@ private extension SettingsViewController
         viewController.modalPresentationStyle = .formSheet
         self.present(viewController, animated: true, completion: nil)
     }
-    #endif
     
     func clearCache()
     {
@@ -870,25 +754,6 @@ private extension SettingsViewController
         }
     }
     
-    @IBAction func handleDebugModeGesture(_ gestureRecognizer: UISwipeGestureRecognizer)
-    {
-        self.debugGestureCounter += 1
-        self.debugGestureTimer?.invalidate()
-        
-        if self.debugGestureCounter >= 3
-        {
-            self.debugGestureCounter = 0
-            
-            UserDefaults.standard.isDebugModeEnabled.toggle()
-            self.tableView.reloadData()
-        }
-        else
-        {
-            self.debugGestureTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] (timer) in
-                self?.debugGestureCounter = 0
-            }
-        }
-    }
     
 }
 
@@ -906,17 +771,6 @@ private extension SettingsViewController
 
 extension SettingsViewController
 {
-    override func numberOfSections(in tableView: UITableView) -> Int
-    {
-        var numberOfSections = super.numberOfSections(in: tableView)
-        
-        if !UserDefaults.standard.isDebugModeEnabled
-        {
-            numberOfSections -= 1
-        }
-        
-        return numberOfSections
-    }
     
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat
     {
@@ -1033,7 +887,7 @@ extension SettingsViewController
         case _ where isSectionHidden(section): return nil
         case .signIn where self.activeTeam != nil: return nil
         case .account where self.activeTeam == nil: return nil
-        case .signIn, .account, .appRefresh, .techyThings, .advancedSettings, .betaTesting, .diagnostics /* ,.macDirtyCow */:
+        case .signIn, .account, .appRefresh, .techyThings, .advancedSettings, .betaTesting:
             let headerView = tableView.dequeueReusableHeaderFooterView(withIdentifier: "HeaderFooterView") as! SettingsHeaderFooterView
             self.prepare(headerView, for: section, isHeader: true)
             return headerView
@@ -1052,7 +906,7 @@ extension SettingsViewController
             self.prepare(footerView, for: section, isHeader: false)
             return footerView
             
-        case .account, .advancedSettings, .diagnostics: return nil
+        case .account, .advancedSettings: return nil
         }
     }
 
@@ -1064,7 +918,7 @@ extension SettingsViewController
         case _ where isSectionHidden(section): return 1.0
         case .signIn where self.activeTeam != nil: return 1.0
         case .account where self.activeTeam == nil: return 1.0
-        case .signIn, .account, .appRefresh, .techyThings, .advancedSettings, .betaTesting, .diagnostics:
+        case .signIn, .account, .appRefresh, .techyThings, .advancedSettings, .betaTesting:
             let height = self.preferredHeight(for: self.prototypeHeaderFooterView, in: section, isHeader: true)
             return height
         }
@@ -1082,7 +936,7 @@ extension SettingsViewController
             let height = self.preferredHeight(for: self.prototypeHeaderFooterView, in: section, isHeader: false)
             return height
             
-        case .account, .advancedSettings, .diagnostics: return 0.0
+        case .account, .advancedSettings: return 0.0
         }
     }
 }
@@ -1110,9 +964,7 @@ extension SettingsViewController
             case .disableAppLimit: break
             case .addToSiri:
 //                guard #available(iOS 14, *) else { return }   // our min deployment is iOS 15 now :) so commented out
-                #if !os(tvOS)
                 self.addRefreshAppsShortcut()
-                #endif
             }
             
         case .techyThings:
@@ -1123,12 +975,10 @@ extension SettingsViewController
                 let healthCheckView = HealthCheckView()
                 let vc = UIHostingController(rootView: healthCheckView)
                 
-                #if !os(tvOS)
                 let appearance = UINavigationBarAppearance()
                 appearance.configureWithDefaultBackground()
                 vc.navigationItem.scrollEdgeAppearance = appearance
                 vc.navigationItem.standardAppearance = appearance
-                #endif
                 
                 navigationController?.pushViewController(vc, animated: true)
                 
@@ -1177,7 +1027,6 @@ extension SettingsViewController
                     self.openWebURL(AppConstants.URLs.sideStoreDiscord, preferredTintColor: .altPrimary)
                 })
                 
-                #if !os(tvOS)
                 // Option 3: Mail
                 alertController.addAction(UIAlertAction(title: "Send Email", style: .default) { _ in
                     if MFMailComposeViewController.canSendMail() {
@@ -1198,7 +1047,6 @@ extension SettingsViewController
                       toastView.show(in: self)
                     }
                 })
-                #endif
                 
                 // Cancel action
                 alertController.addAction(UIAlertAction(title: "Cancel", style: .cancel, handler: nil))
@@ -1215,24 +1063,20 @@ extension SettingsViewController
             case .refreshSideJITServer:
                 let jitConfigView = SideJITServerConfigView()
                 let vc = UIHostingController(rootView: jitConfigView)
-                #if !os(tvOS)
                 let appearance = UINavigationBarAppearance()
                 appearance.configureWithDefaultBackground()
                 vc.navigationItem.scrollEdgeAppearance = appearance
                 vc.navigationItem.standardAppearance = appearance
-                #endif
                 self.navigationController?.pushViewController(vc, animated: true)
                 self.tableView.deselectRow(at: indexPath, animated: true)
                 
             case .pairingFileManagement:
                 let pairingView = PairingFileManagementView()
                 let vc = UIHostingController(rootView: pairingView)
-                #if !os(tvOS)
                 let appearance = UINavigationBarAppearance()
                 appearance.configureWithDefaultBackground()
                 vc.navigationItem.scrollEdgeAppearance = appearance
                 vc.navigationItem.standardAppearance = appearance
-                #endif
                 self.navigationController?.pushViewController(vc, animated: true)
                 self.tableView.deselectRow(at: indexPath, animated: true)
                 
@@ -1253,12 +1097,10 @@ extension SettingsViewController
                 let connectionConfigView = ConnectionConfigView()
                 let vc = UIHostingController(rootView: connectionConfigView)
 
-                #if !os(tvOS)
                 let appearance = UINavigationBarAppearance()
                 appearance.configureWithDefaultBackground()   // gives solid background
                 vc.navigationItem.scrollEdgeAppearance = appearance
                 vc.navigationItem.standardAppearance = appearance
-                #endif
 
                 navigationController?.pushViewController(vc, animated: true)
 
@@ -1267,7 +1109,7 @@ extension SettingsViewController
                 let vc = UIHostingController(rootView: discoveryView)
                 vc.view.backgroundColor = .settingsBackground
                 vc.title = NSLocalizedString("Network Discovery", comment: "")
-                self.prepare(for: UIStoryboardSegue(identifier: "diagnostics", source: self, destination: vc), sender: nil)
+                self.prepare(for: UIStoryboardSegue(identifier: "advancedSettings", source: self, destination: vc), sender: nil)
 
             case .developerServices:
                 let developerServicesView = DeveloperServicesView(presentingViewController: self)
@@ -1289,36 +1131,18 @@ extension SettingsViewController
                 let vc = UIHostingController(rootView: backupView)
                 vc.view.backgroundColor = .settingsBackground
                 vc.title = NSLocalizedString("Backup & Restore", comment: "")
-                self.prepare(for: UIStoryboardSegue(identifier: "diagnostics", source: self, destination: vc), sender: nil)
+                self.prepare(for: UIStoryboardSegue(identifier: "advancedSettings", source: self, destination: vc), sender: nil)
                 
             case .userCustomizations:
                 let userCustomizationsView = UserCustomizationsView()
                 let vc = UIHostingController(rootView: userCustomizationsView)
                 vc.view.backgroundColor = .settingsBackground
                 vc.title = NSLocalizedString("User Customizations", comment: "")
-                self.prepare(for: UIStoryboardSegue(identifier: "diagnostics", source: self, destination: vc), sender: nil)
+                self.prepare(for: UIStoryboardSegue(identifier: "advancedSettings", source: self, destination: vc), sender: nil)
                 
             case .refreshAttempts: break
             }
         
-        case .diagnostics:
-            let row = DiagnosticsRow.allCases[indexPath.row]
-            switch row {
-            case .developerOptions:
-                let developerOptionsView = DeveloperOptionsView()
-                let hostingController = UIHostingController(rootView: developerOptionsView)
-                hostingController.view.backgroundColor = .settingsBackground
-                hostingController.title = NSLocalizedString("Developer Options", comment: "")
-                self.prepare(for: UIStoryboardSegue(identifier: "diagnostics", source: self, destination: hostingController), sender: nil)
-            case .experimentalFeatures:
-                let experimentalFeaturesView = ExperimentalFeaturesView()
-                let hostingController = UIHostingController(rootView: experimentalFeaturesView)
-                hostingController.view.backgroundColor = .settingsBackground
-                hostingController.title = NSLocalizedString("Experimental Features", comment: "")
-                self.prepare(for: UIStoryboardSegue(identifier: "diagnostics", source: self, destination: hostingController), sender: nil)
-            }
-            
-            
         case .betaTesting: break
         }
         
@@ -1328,7 +1152,6 @@ extension SettingsViewController
     }
 }
 
-#if !os(tvOS)
 extension SettingsViewController: MFMailComposeViewControllerDelegate
 {
     func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?)
@@ -1342,17 +1165,8 @@ extension SettingsViewController: MFMailComposeViewControllerDelegate
         controller.dismiss(animated: true, completion: nil)
     }
 }
-#endif
 
-extension SettingsViewController: UIGestureRecognizerDelegate
-{
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool
-    {
-        return true
-    }
-}
 
-#if !os(tvOS)
 extension SettingsViewController: INUIAddVoiceShortcutViewControllerDelegate
 {
     func addVoiceShortcutViewController(_ controller: INUIAddVoiceShortcutViewController, didFinishWith voiceShortcut: INVoiceShortcut?, error: Error?)
@@ -1380,4 +1194,3 @@ extension SettingsViewController: INUIAddVoiceShortcutViewControllerDelegate
         controller.dismiss(animated: true, completion: nil)
     }
 }
-#endif

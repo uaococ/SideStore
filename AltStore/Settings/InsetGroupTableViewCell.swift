@@ -64,12 +64,8 @@ class InsetGroupTableViewCell: UITableViewCell
         self.insetView.layer.masksToBounds = true
         self.insetView.layer.cornerRadius = 16
         
-        // Get the preferred background color from Interface Builder if set.
-        if let bgColor = self.backgroundColor, bgColor != .clear {
-            self.insetView.backgroundColor = bgColor
-        } else {
-            self.insetView.backgroundColor = .white
-        }
+        // System grouped colour so rows adapt to dark mode (storyboard cells carry a fixed white background).
+        self.insetView.backgroundColor = .secondarySystemGroupedBackground
         self.backgroundColor = nil
         
         // Pin to the safe area, not the cell edges: the cell spans the full table width, which on iPad
@@ -154,7 +150,7 @@ private extension InsetGroupTableViewCell
         }
         else
         {
-            self.insetView.backgroundColor = .white
+            self.insetView.backgroundColor = .secondarySystemGroupedBackground
         }
     }
 }

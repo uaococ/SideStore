@@ -149,10 +149,6 @@ final class RemoveAppExtensionsOperation: BasePipelineOperation<InstallAppOperat
         }
     }
     
-    struct ExtensionsInfo {
-        let excessInTarget: Set<ALTApplication>
-        let necessaryInExisting: Set<ALTApplication>
-    }
     
     private func processExtensionsInfo(from targetAppBundle: ALTApplication,
                                        localAppExtensions: Set<ALTApplication>?) -> Set<ALTApplication> {

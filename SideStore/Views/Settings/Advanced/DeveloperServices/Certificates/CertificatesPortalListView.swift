@@ -50,7 +50,6 @@ struct CertificatesPortalListView: View {
                         NavigationLink(destination: CertificatePortalDetailView(certificate: cert, viewModel: viewModel, presentingViewController: presentingViewController)) {
                             CertificatePortalRow(certificate: cert, formatDate: formatDate)
                         }
-                        #if !os(tvOS)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             SwiftUI.Button(role: .destructive) {
                                 certificateToRevoke = cert
@@ -59,7 +58,6 @@ struct CertificatesPortalListView: View {
                                 Label("Revoke", systemImage: "trash")
                             }
                         }
-                        #endif
                         .contextMenu {
                             SwiftUI.Button(role: .destructive) {
                                 certificateToRevoke = cert
@@ -72,12 +70,8 @@ struct CertificatesPortalListView: View {
                 }
             }
         }
-        #if !os(tvOS)
         .listStyle(InsetGroupedListStyle())
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search Certificates")
-        #else
-        .listStyle(GroupedListStyle())
-        #endif
         .navigationTitle("Certificates")
         .refreshable {
             await viewModel.fetchCertificates(presentingViewController: presentingViewController, isPullToRefresh: true)

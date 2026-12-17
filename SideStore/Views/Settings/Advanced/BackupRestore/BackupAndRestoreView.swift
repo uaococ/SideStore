@@ -2,8 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 private extension Color {
-    static let settingsRowBackground = Color.white
-    static let settingsDivider = Color.black.opacity(0.1)
+    static let settingsRowBackground = Color(uiColor: .secondarySystemGroupedBackground)
+    static let settingsDivider = Color(uiColor: .separator)
 }
 
 struct BackupAndRestoreView: View {
@@ -124,9 +124,7 @@ struct BackupAndRestoreView: View {
         }
         .background(Color(uiColor: .settingsBackground).ignoresSafeArea())
         .navigationTitle("Backup & Restore")
-        #if !os(tvOS)
         .navigationBarTitleDisplayMode(.large)
-        #endif
         .sheet(isPresented: $showingImportFilePicker) {
             DocumentPickerView(contentTypes: [UTType(filenameExtension: "sideconf") ?? .data]) { url in
                 guard let url = url else { return }
@@ -263,7 +261,6 @@ struct BackupAndRestoreView: View {
     }
 }
 
-#if !os(tvOS)
 struct DocumentPickerView: UIViewControllerRepresentable {
     let contentTypes: [UTType]
     let onPick: (URL?) -> Void
@@ -293,25 +290,3 @@ struct DocumentPickerView: UIViewControllerRepresentable {
         }
     }
 }
-#else
-struct DocumentPickerView: UIViewControllerRepresentable {
-    let contentTypes: [UTType]
-    let onPick: (URL?) -> Void
-    
-    func makeUIViewController(context: Context) -> UIViewController {
-        let vc = UIViewController()
-        DispatchQueue.main.async {
-            TVWebFileTransferManager.shared.startImport(
-                contentTypes: contentTypes,
-                title: "Import File",
-                presentingVC: vc
-            ) { url in
-                onPick(url)
-            }
-        }
-        return vc
-    }
-    
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
-}
-#endif

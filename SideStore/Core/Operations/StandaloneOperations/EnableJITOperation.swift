@@ -108,7 +108,6 @@ final class EnableJITOperation: BaseStandaloneOperation<StandaloneOperationConte
 }
 
 func notifyJITSuccess(appName: String) async {
-    #if !os(tvOS)
     let settings = await UNUserNotificationCenter.current().notificationSettings()
     if settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional {
         let content = UNMutableNotificationContent()
@@ -120,7 +119,6 @@ func notifyJITSuccess(appName: String) async {
         try? await UNUserNotificationCenter.current().add(request)
         return
     }
-    #endif
 
     // Toast ONLY when notifications are disabled or not authorized
     await MainActor.run {

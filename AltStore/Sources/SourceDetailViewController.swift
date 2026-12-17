@@ -166,24 +166,20 @@ class SourceDetailViewController: HeaderContentViewController<SourceHeaderView, 
                 self.navigationBarButton.tintColor = self.source.effectiveTintColor?.adjustedForDisplay ?? .altPrimary
                 self.navigationBarButton.isHidden = false
                 
-                #if !os(tvOS)
                 if #available(iOS 16, *)
                 {
                     self.navigationItem.rightBarButtonItem?.isHidden = false
                 }
-                #endif
                 
             case false?:
                 title = NSLocalizedString("ADD", comment: "")
                 self.navigationBarButton.tintColor = self.source.effectiveTintColor?.adjustedForDisplay ?? .altPrimary
                 self.navigationBarButton.isHidden = false
                 
-                #if !os(tvOS)
                 if #available(iOS 16, *)
                 {
                     self.navigationItem.rightBarButtonItem?.isHidden = false
                 }
-                #endif
                 
             case nil:
                 title = ""

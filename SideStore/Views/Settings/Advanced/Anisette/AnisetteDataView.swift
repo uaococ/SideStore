@@ -9,8 +9,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 private extension Color {
-    static let settingsRowBackground = Color.white
-    static let settingsDivider = Color.black.opacity(0.1)
+    static let settingsRowBackground = Color(uiColor: .secondarySystemGroupedBackground)
+    static let settingsDivider = Color(uiColor: .separator)
 }
 
 @MainActor
@@ -503,9 +503,7 @@ struct AnisetteDataView: View {
                                             .foregroundColor(.secondary)
                                         Spacer()
                                         SwiftUI.Button {
-                                            #if !os(tvOS)
                                             UIPasteboard.general.string = viewModel.serverReturnedHeadersJSON
-                                            #endif
                                             withAnimation { isCopiedServer = true }
                                             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                 withAnimation { isCopiedServer = false }
@@ -588,22 +586,7 @@ struct AnisetteDataView: View {
                     
                     VStack(spacing: 0) {
                         SwiftUI.Button {
-                            #if !os(tvOS)
                             showingFileImporter = true
-                            #else
-                            if let topVC = UIApplication.shared.topViewController() {
-                                TVWebFileTransferManager.shared.startImport(
-                                    acceptedExtensions: ["json"],
-                                    title: "Import Anisette Client Config JSON",
-                                    presentingVC: topVC
-                                ) { fileURL in
-                                    guard let fileURL = fileURL else { return }
-                                    Task {
-                                        await viewModel.importJSON(url: fileURL)
-                                    }
-                                }
-                            }
-                            #endif
                         } label: {
                             HStack {
                                 Label("Import Config JSON", systemImage: "square.and.arrow.down")
@@ -675,9 +658,7 @@ struct AnisetteDataView: View {
         }
         .background(Color(uiColor: .settingsBackground).ignoresSafeArea())
         .navigationTitle("Client Config")
-        #if !os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
-        #endif
         .overlay(
             Group {
                 if viewModel.isLoading {
@@ -688,7 +669,6 @@ struct AnisetteDataView: View {
                 }
             }
         )
-        #if !os(tvOS)
         .fileImporter(
             isPresented: $showingFileImporter,
             allowedContentTypes: [.json],
@@ -705,7 +685,6 @@ struct AnisetteDataView: View {
                 viewModel.showToast(text: "File Selection Failed", error: error)
             }
         }
-        #endif
         .sheet(isPresented: Binding<Bool>(
             get: { exportURL != nil },
             set: { if !$0 { exportURL = nil } }
@@ -743,7 +722,6 @@ struct AnisetteDataView: View {
             }
             
             if isMultiline {
-                #if !os(tvOS)
                 TextEditor(text: text)
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundColor(.primary)
@@ -751,14 +729,6 @@ struct AnisetteDataView: View {
                     .padding(6)
                     .background(Color.black.opacity(0.05))
                     .cornerRadius(8)
-                #else
-                TextField(placeholder, text: text)
-                    .font(.system(size: 13, design: .monospaced))
-                    .foregroundColor(.primary)
-                    .padding(8)
-                    .background(Color.black.opacity(0.05))
-                    .cornerRadius(8)
-                #endif
             } else {
                 TextField(placeholder, text: text)
                     .font(.system(size: 13, design: .monospaced))

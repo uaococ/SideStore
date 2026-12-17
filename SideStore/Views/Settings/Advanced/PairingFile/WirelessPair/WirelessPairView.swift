@@ -138,9 +138,7 @@ struct WirelessPairView: View {
                 .padding(.bottom, 32)
         }
         .navigationTitle("Wireless Pairing")
-        #if !os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
-        #endif
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 SwiftUI.Button {
@@ -160,7 +158,7 @@ struct WirelessPairView: View {
             debugLog("[WirelessPairView] onDisappear (isAdvertising=\(viewModel.isAdvertising))")
         }
         .sheet(isPresented: $viewModel.isTargetDialogPresented) {
-            if #available(iOS 16.0, tvOS 16.0, *) {
+            if #available(iOS 16.0, *) {
                 WirelessPairTargetDialog(viewModel: viewModel)
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
@@ -173,7 +171,7 @@ struct WirelessPairView: View {
             set: { if !$0 { viewModel.pinCode = nil } }
         )) {
             if let pin = viewModel.pinCode {
-                if #available(iOS 16.0, tvOS 16.0, *) {
+                if #available(iOS 16.0, *) {
                     WirelessPairPinDialog(pin: pin) {
                         viewModel.pinCode = nil
                     }
@@ -250,11 +248,7 @@ struct WirelessPairPinDialog: View {
                         Text(String(chars[index]))
                             .font(.system(size: 30, weight: .bold, design: .monospaced))
                             .frame(width: 40, height: 54)
-                            #if !os(tvOS)
                             .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
-                            #else
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.05)))
-                            #endif
                             .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
                             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor.opacity(0.4), lineWidth: 1.5))
                     }
@@ -320,11 +314,7 @@ struct ConnectionDetailsCard: View {
                                 .padding(.leading, 16)
                         }
                     }
-                    #if !os(tvOS)
                     .background(Color(.secondarySystemBackground))
-                    #else
-                    .background(Color.black.opacity(0.05))
-                    #endif
                     .clipShape(
                         RoundedCorner(
                             radius: 20,
@@ -339,9 +329,7 @@ struct ConnectionDetailsCard: View {
                     .contentShape(Rectangle())
                     .contextMenu {
                         SwiftUI.Button {
-                            #if !os(tvOS)
                             UIPasteboard.general.string = value
-                            #endif
                         } label: {
                             Label("Copy \(label)", systemImage: "doc.on.doc")
                         }

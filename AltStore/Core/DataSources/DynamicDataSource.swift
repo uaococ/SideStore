@@ -29,7 +29,6 @@ open class DynamicDataSource<ContentType, CellType: UIView & CellContentCell, Vi
 }
 
 open class DynamicCollectionViewDataSource<ContentType>: DynamicDataSource<ContentType, UICollectionViewCell, UICollectionView, UICollectionViewDataSource> {}
-open class DynamicTableViewDataSource<ContentType>: DynamicDataSource<ContentType, UITableViewCell, UITableView, UITableViewDataSource> {}
 
 open class DynamicCollectionViewPrefetchingDataSource<ContentType, PrefetchContentType>: DynamicCollectionViewDataSource<ContentType>, CellContentPrefetchingDataSource, UICollectionViewDataSourcePrefetching {
     public var prefetchItemCache = NSCache<AnyObject, AnyObject>()
@@ -44,15 +43,3 @@ open class DynamicCollectionViewPrefetchingDataSource<ContentType, PrefetchConte
     public func collectionView(_ collectionView: UICollectionView, cancelPrefetchingForItemsAt indexPaths: [IndexPath]) {}
 }
 
-open class DynamicTableViewPrefetchingDataSource<ContentType, PrefetchContentType>: DynamicTableViewDataSource<ContentType>, CellContentPrefetchingDataSource, UITableViewDataSourcePrefetching {
-    public var prefetchItemCache = NSCache<AnyObject, AnyObject>()
-    public var prefetchHandler: ((ContentType, IndexPath) async throws -> PrefetchContentType?)?
-    public var prefetchCompletionHandler: ((UITableViewCell, PrefetchContentType?, IndexPath, Error?) -> Void)?
-
-    public override func configureCell(_ cell: UITableViewCell, at indexPath: IndexPath) {
-        super.configureCell(cell, at: indexPath)
-    }
-
-    public func tableView(_ tableView: UITableView, prefetchRowsAt indexPaths: [IndexPath]) {}
-    public func tableView(_ tableView: UITableView, cancelPrefetchingForRowsAt indexPaths: [IndexPath]) {}
-}

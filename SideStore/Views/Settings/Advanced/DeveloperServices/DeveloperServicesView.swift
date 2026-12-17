@@ -141,22 +141,14 @@ struct DeveloperServicesView: View {
                     }
                 }
             }
-            #if !os(tvOS)
             .listStyle(InsetGroupedListStyle())
-            #else
-            .listStyle(GroupedListStyle())
-            #endif
 
             if viewModel.isLoading && viewModel.appIDs.isEmpty && viewModel.profiles.isEmpty {
                 Color.black.opacity(0.15)
                     .edgesIgnoringSafeArea(.all)
                 ProgressView("Connecting to Developer Portal...")
                     .padding()
-                    #if !os(tvOS)
                     .background(Color(UIColor.secondarySystemGroupedBackground))
-                    #else
-                    .background(Color(uiColor: .settingsBackground))
-                    #endif
                     .cornerRadius(12)
                     .shadow(radius: 6)
             }
@@ -207,11 +199,7 @@ struct DeveloperServicesToastView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                     .background(Color(UIColor.label).opacity(0.85))
-                    #if !os(tvOS)
                     .foregroundColor(Color(UIColor.systemBackground))
-                    #else
-                    .foregroundColor(Color(uiColor: .settingsBackground))
-                    #endif
                     .cornerRadius(20)
                     .shadow(radius: 5)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))

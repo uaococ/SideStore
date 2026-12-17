@@ -35,9 +35,7 @@ enum BackupEncryptionError: Error, LocalizedError {
 
 class ImportExport {
     
-    #if !os(tvOS)
     public static var documentPickerHandler: DocumentPickerHandler?
-    #endif
 
     private static func deriveKey(password: String, salt: Data) -> SymmetricKey {
         let passwordData = Data(password.utf8)
@@ -234,7 +232,6 @@ class ImportExport {
             }
         }
 
-        #if !os(tvOS)
         let contentTypes: [UTType] = isZip ? [.zip] : [.folder]
         let documentPicker = UIDocumentPickerViewController(forOpeningContentTypes: contentTypes, asCopy: isZip)
         documentPicker.allowsMultipleSelection = false
@@ -247,15 +244,6 @@ class ImportExport {
         documentPicker.delegate = Self.documentPickerHandler
         // Present the picker
         presentingViewController.present(documentPicker, animated: true, completion: nil)
-        #else
-        TVWebFileTransferManager.shared.startImport(
-            acceptedExtensions: ["zip", "backup"],
-            title: "Import App Backup",
-            presentingVC: presentingViewController
-        ) { selectedURL in
-            handleSelectedURL(selectedURL)
-        }
-        #endif
     }
 }
 
@@ -295,7 +283,6 @@ extension ImportExport {
 }
 #endif
 
-#if !os(tvOS)
 private struct AssociatedKeys {
     static var documentPickerHandler: UInt8 = 0
 }
@@ -316,4 +303,3 @@ class DocumentPickerHandler: NSObject, UIDocumentPickerDelegate {
         completion(nil)
     }
 }
-#endif

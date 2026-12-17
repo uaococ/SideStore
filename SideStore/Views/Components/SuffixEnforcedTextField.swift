@@ -10,11 +10,6 @@ import SwiftUI
 import UIKit
 import SideSign
 
-public enum BundleIDSanitizer {
-    public static func sanitize(_ raw: String) -> String {
-        InfoPlistParser.sanitizeBundleID(raw)
-    }
-}
 
 public struct SuffixEnforcedTextField: UIViewRepresentable {
     @Binding var text: String

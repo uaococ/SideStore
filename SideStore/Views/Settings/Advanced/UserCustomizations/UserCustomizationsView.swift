@@ -10,8 +10,8 @@ import SwiftUI
 import Minimuxer
 
 private extension Color {
-    static let settingsRowBackground = Color.white
-    static let settingsDivider = Color.black.opacity(0.1)
+    static let settingsRowBackground = Color(uiColor: .secondarySystemGroupedBackground)
+    static let settingsDivider = Color(uiColor: .separator)
 }
 
 struct UserCustomizationsView: View {
@@ -62,6 +62,8 @@ struct UserCustomizationsView: View {
         return String(delay)
     }()
     @State private var wireGuardExportURL: URL? = nil
+    @State private var usesSidebarTabGroup: Bool = UserDefaults.standard.usesSidebarTabGroup
+    @State private var sharesTabOrder: Bool = UserDefaults.standard.sharesTabOrder
 
     @State private var isFreeAccount: Bool = false
 
@@ -107,6 +109,43 @@ struct UserCustomizationsView: View {
                     }
                     .background(Color.settingsRowBackground)
                     .cornerRadius(14)
+                }
+
+                // Section: SIDEBAR (iPad only; the sidebar does not exist on iPhone)
+                if UIDevice.current.userInterfaceIdiom == .pad {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("SIDEBAR")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.primary)
+                            .padding(.horizontal, 16)
+
+                        VStack(spacing: 0) {
+                            toggleRow(title: "Sidebar Tab Group (drag to reorder)", isOn: Binding(
+                                get: { usesSidebarTabGroup },
+                                set: { newValue in
+                                    usesSidebarTabGroup = newValue
+                                    UserDefaults.standard.usesSidebarTabGroup = newValue
+                                }
+                            ))
+
+                            divider
+
+                            toggleRow(title: "Share Tab Order With Tab Bar", isOn: Binding(
+                                get: { sharesTabOrder },
+                                set: { newValue in
+                                    sharesTabOrder = newValue
+                                    UserDefaults.standard.sharesTabOrder = newValue
+                                }
+                            ))
+                        }
+                        .background(Color.settingsRowBackground)
+                        .cornerRadius(14)
+
+                        Text("Needs a relaunch. On: the sidebar rows can be dragged to reorder, but the tab bar shows a single SideStore group. Off: all tabs show in the tab bar.")
+                            .font(.system(size: 13))
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal, 16)
+                    }
                 }
 
                 // Section 1: ANISETTE
@@ -441,9 +480,7 @@ struct UserCustomizationsView: View {
         }
         .background(Color(uiColor: .settingsBackground).ignoresSafeArea())
         .navigationTitle("User Customizations")
-        #if !os(tvOS)
         .navigationBarTitleDisplayMode(.large)
-        #endif
         .alert("Restart Required", isPresented: $showAnisetteRestartConfirmation) {
             SwiftUI.Button("Restart Now", role: .destructive) {
                 Task {
@@ -511,9 +548,7 @@ struct UserCustomizationsView: View {
             )
         ) {
             TextField(editDialog?.placeholder ?? "", text: $editingValueText)
-                #if !os(tvOS)
                 .keyboardType(editDialog?.keyboardType ?? .default)
-                #endif
             SwiftUI.Button("OK") {
                 if let dialog = editDialog {
                     dialog.onSave(editingValueText)

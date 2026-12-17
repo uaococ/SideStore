@@ -293,11 +293,7 @@ struct ProfilePortalDetailView: View {
                 }
             }
         }
-        #if !os(tvOS)
         .listStyle(InsetGroupedListStyle())
-        #else
-        .listStyle(GroupedListStyle())
-        #endif
         .navigationTitle(profile.name)
         .refreshable {
             await viewModel.fetchProfiles(presentingViewController: presentingViewController, isPullToRefresh: true)

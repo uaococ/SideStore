@@ -10,7 +10,7 @@
 
 @objc(ErrorLogMenuButton)
 private final class ErrorLogMenuButton: UIButton {
-    @available(tvOS 17.0, *)
+    @available(iOS 17.0, *)
     override func menuAttachmentPoint(for configuration: UIContextMenuConfiguration) -> CGPoint {
         var point = super.menuAttachmentPoint(for: configuration)
         point.y = self.bounds.midY

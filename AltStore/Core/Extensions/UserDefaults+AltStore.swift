@@ -28,23 +28,11 @@ public extension UserDefaults
         get { self.string(forKey: #function) }
         set { self.set(newValue, forKey: #function) }
     }
-    @objc var textServer: Bool {
-        get { self.bool(forKey: #function) }
-        set { self.set(newValue, forKey: #function) }
-    }
     @objc var isSideJITServerEnabled: Bool {
         get { self.bool(forKey: #function) }
         set { self.set(newValue, forKey: #function) }
     }
     @objc var textInputSideJITServerurl: String? {
-        get { self.string(forKey: #function) }
-        set { self.set(newValue, forKey: #function) }
-    }
-    @objc var textInputAnisetteURL: String? {
-        get { self.string(forKey: #function) }
-        set { self.set(newValue, forKey: #function) }
-    }
-    @objc var customAnisetteURL: String? {
         get { self.string(forKey: #function) }
         set { self.set(newValue, forKey: #function) }
     }
@@ -54,10 +42,6 @@ public extension UserDefaults
     }
     @objc var menuAnisetteList: String {
         get { self.string(forKey: #function) ?? "" }
-        set { self.set(newValue, forKey: #function) }
-    }
-    @objc var menuAnisetteServersList: [String] {
-        get { self.stringArray(forKey: #function) ?? [] }
         set { self.set(newValue, forKey: #function) }
     }
     @objc var customAnisetteClientInfo: String? {
@@ -182,10 +166,6 @@ public extension UserDefaults
             }
             return self.bool(forKey: #function)
         }
-        set { self.set(newValue, forKey: #function) }
-    }
-    @objc var freeAcctAppIdDeletion: Bool {
-        get { self.bool(forKey: #function) }
         set { self.set(newValue, forKey: #function) }
     }
     @objc var isBetaUpdatesEnabled: Bool {
@@ -366,10 +346,6 @@ public extension UserDefaults
         get { self.bool(forKey: #function) }
         set { self.set(newValue, forKey: #function) }
     }
-    @objc var isDebugModeEnabled: Bool {
-        get { self.bool(forKey: #function) }
-        set { self.set(newValue, forKey: #function) }
-    }
     @objc var presentedLaunchReminderNotification: Bool {
         get { self.bool(forKey: #function) }
         set { self.set(newValue, forKey: #function) }
@@ -380,14 +356,6 @@ public extension UserDefaults
         set { self.set(newValue, forKey: #function) }
     }
     
-    @objc var isLegacyDeactivationSupported: Bool {
-        get { self.bool(forKey: #function) }
-        set { self.set(newValue, forKey: #function) }
-    }
-    @objc var activeAppLimitIncludesExtensions: Bool {
-        get { self.bool(forKey: #function) }
-        set { self.set(newValue, forKey: #function) }
-    }
     
     @objc var patchedApps: [String]? {
         get { self.stringArray(forKey: #function) }
@@ -503,10 +471,7 @@ public extension UserDefaults
     
     class func registerDefaults()
     {
-        let ios13_5 = OperatingSystemVersion(majorVersion: 13, minorVersion: 5, patchVersion: 0)
-        let isLegacyDeactivationSupported = !ProcessInfo.processInfo.isOperatingSystemAtLeast(ios13_5)
-        let activeAppLimitIncludesExtensions = !ProcessInfo.processInfo.isOperatingSystemAtLeast(ios13_5)
-        
+
         let ios14 = OperatingSystemVersion(majorVersion: 14, minorVersion: 0, patchVersion: 0)
         
         let ios16 = OperatingSystemVersion(majorVersion: 16, minorVersion: 0, patchVersion: 0)
@@ -521,10 +486,7 @@ public extension UserDefaults
         let preferredAppSorting: AppSorting = .default
         
         let defaults = [
-            // TODO: @mahee96: need to retire since irrelevant in ios 15+
-            #keyPath(UserDefaults.isLegacyDeactivationSupported): isLegacyDeactivationSupported,
-            #keyPath(UserDefaults.activeAppLimitIncludesExtensions): activeAppLimitIncludesExtensions,
-            
+
             // still used on ios 15+
             #keyPath(UserDefaults.isAppLimitDisabled): false,
             #keyPath(UserDefaults.isCowExploitSupported): isMacDirtyCowSupported,
@@ -587,13 +549,10 @@ public extension UserDefaults
             #keyPath(UserDefaults.turnOffDataShortcutName): "TurnOffData",
             #keyPath(UserDefaults.turnOnDataShortcutName): "TurnOnData",
             #keyPath(UserDefaults.isPairingReset): true,
-            #keyPath(UserDefaults.isDebugModeEnabled): false,
             #keyPath(UserDefaults.isDeviceRegistered): false,
 
         ] as [String: Any]
 
-        // TODO: temporarily forcing this to be visible in nightlies, remove this in stable release later
-        UserDefaults.standard.isDebugModeEnabled = true
         
         UserDefaults.standard.register(defaults: defaults)
         
@@ -684,5 +643,32 @@ private extension UserDefaults {
     @objc private func swizzled_removeObject(forKey key: String) {
         debugLog("[UserDefaults] Removed Key '\(key)'")
         self.swizzled_removeObject(forKey: key)
+    }
+}
+
+extension UserDefaults
+{
+    /// Sidebar tab group (drag to reorder). Read once while the tab bar is built, so changing it applies on the next launch.
+    var usesSidebarTabGroup: Bool
+    {
+        get { self.bool(forKey: "SideStore.usesSidebarTabGroup") }
+        set
+        {
+            self.set(newValue, forKey: "SideStore.usesSidebarTabGroup")
+
+            // Turning it on again should retry after an earlier fallback.
+            if newValue
+            {
+                self.set(false, forKey: "SideStore.tabGroupCrashed.v4")
+                self.set(false, forKey: "SideStore.tabGroupAttemptInProgress.v4")
+            }
+        }
+    }
+
+    /// Whether the order set by dragging in the sidebar group is saved and reused by the flat tab bar. On by default.
+    var sharesTabOrder: Bool
+    {
+        get { self.object(forKey: "SideStore.sharesTabOrder") as? Bool ?? true }
+        set { self.set(newValue, forKey: "SideStore.sharesTabOrder") }
     }
 }

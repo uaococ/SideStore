@@ -143,11 +143,7 @@ struct AppIDDetailView: View {
                 }
             }
         }
-        #if !os(tvOS)
         .listStyle(InsetGroupedListStyle())
-        #else
-        .listStyle(GroupedListStyle())
-        #endif
         .navigationTitle(currentAppID.name.isEmpty ? "App ID Details" : currentAppID.name)
         .onAppear {
             initializeSelectedGroups()

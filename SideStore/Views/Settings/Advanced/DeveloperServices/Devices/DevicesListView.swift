@@ -104,7 +104,6 @@ struct DevicesListView: View {
                             }
                             .padding(.vertical, 2)
                         }
-                        #if !os(tvOS)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             SwiftUI.Button(role: .destructive) {
                                 activeAlert = .delete(device)
@@ -129,7 +128,6 @@ struct DevicesListView: View {
                             }
                             .tint(.blue)
                         }
-                        #endif
                         .contextMenu {
                             SwiftUI.Button {
                                 editDeviceName = device.name
@@ -137,13 +135,11 @@ struct DevicesListView: View {
                             } label: {
                                 Label("Edit Name", systemImage: "pencil")
                             }
-                            #if !os(tvOS)
                             SwiftUI.Button {
                                 UIPasteboard.general.string = device.identifier
                             } label: {
                                 Label("Copy UDID", systemImage: "doc.on.doc")
                             }
-                            #endif
                             if device.status != "d" {
                                 SwiftUI.Button {
                                     activeAlert = .disable(device)
@@ -161,12 +157,8 @@ struct DevicesListView: View {
                 }
             }
         }
-        #if !os(tvOS)
         .listStyle(InsetGroupedListStyle())
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search Devices")
-        #else
-        .listStyle(GroupedListStyle())
-        #endif
         .navigationTitle("Devices")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -204,17 +196,12 @@ struct DevicesListView: View {
 
                     Section {
                         SwiftUI.Button {
-                            #if !os(tvOS)
                             newDeviceName = UIDevice.current.name
                             if UIDevice.current.userInterfaceIdiom == .pad {
                                 selectedDeviceType = .ipad
                             } else {
                                 selectedDeviceType = .iphone
                             }
-                            #else
-                            newDeviceName = "Apple TV"
-                            selectedDeviceType = .appleTV
-                            #endif
                         } label: {
                             HStack {
                                 Image(systemName: "pencil")
@@ -229,19 +216,13 @@ struct DevicesListView: View {
                                 if let foundUDID = try? await safeFetchUDID() {
                                     newDeviceUDID = foundUDID
                                     if newDeviceName.isEmpty {
-                                        #if !os(tvOS)
                                         newDeviceName = UIDevice.current.name
-                                        #else
-                                        newDeviceName = "Apple TV"
-                                        #endif
                                     }
-                                    #if !os(tvOS)
                                     if UIDevice.current.userInterfaceIdiom == .pad {
                                         selectedDeviceType = .ipad
                                     } else {
                                         selectedDeviceType = .iphone
                                     }
-                                    #endif
                                     viewModel.showToastMessage("Fetched Device UDID: \(foundUDID.prefix(8))...")
                                 } else {
                                     viewModel.showToastMessage("Current Device UDID not available")

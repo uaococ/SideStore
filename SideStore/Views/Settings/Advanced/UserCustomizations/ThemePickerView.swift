@@ -9,8 +9,8 @@
 import SwiftUI
 
 private extension Color {
-    static let settingsRowBackground = Color.white
-    static let settingsDivider = Color.black.opacity(0.1)
+    static let settingsRowBackground = Color(uiColor: .secondarySystemGroupedBackground)
+    static let settingsDivider = Color(uiColor: .separator)
 }
 
 struct ThemePickerView: View {
@@ -24,9 +24,7 @@ struct ThemePickerView: View {
                 previewSection
 
                 // Section 2: FULL SPECTRUM COLOR WHEEL & SELECTION
-                #if !os(tvOS)
                 colorWheelSection
-                #endif
 
                 // Section 3: PRESET THEME PALETTES
                 presetsSection
@@ -43,9 +41,7 @@ struct ThemePickerView: View {
         }
         .background(Color(uiColor: .settingsBackground).ignoresSafeArea())
         .navigationTitle("Theme Manager")
-        #if !os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
-        #endif
         .onAppear {
             selectedColor = Color(uiColor: themeManager.primaryColor)
         }
@@ -108,7 +104,6 @@ struct ThemePickerView: View {
         }
     }
 
-    #if !os(tvOS)
     private var colorWheelSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("COLOR SELECTION & WHEEL")
@@ -136,7 +131,6 @@ struct ThemePickerView: View {
             .cornerRadius(14)
         }
     }
-    #endif
 
     private var presetsSection: some View {
         VStack(alignment: .leading, spacing: 8) {

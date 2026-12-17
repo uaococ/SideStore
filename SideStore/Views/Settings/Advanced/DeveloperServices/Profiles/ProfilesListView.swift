@@ -52,7 +52,6 @@ struct ProfilesListView: View {
                         NavigationLink(destination: ProfilePortalDetailView(profile: profile, viewModel: viewModel, presentingViewController: presentingViewController)) {
                             ProfileRow(profile: profile, formatDate: formatDate)
                         }
-                        #if !os(tvOS)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             SwiftUI.Button(role: .destructive) {
                                 profileToDelete = profile
@@ -61,7 +60,6 @@ struct ProfilesListView: View {
                                 Label("Delete", systemImage: "trash")
                             }
                         }
-                        #endif
                         .contextMenu {
                             SwiftUI.Button(role: .destructive) {
                                 profileToDelete = profile
@@ -90,12 +88,8 @@ struct ProfilesListView: View {
                 }
             }
         }
-        #if !os(tvOS)
         .listStyle(InsetGroupedListStyle())
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search Profiles")
-        #else
-        .listStyle(GroupedListStyle())
-        #endif
         .navigationTitle("Profiles")
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {

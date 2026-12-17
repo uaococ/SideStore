@@ -51,11 +51,9 @@ public enum DatabaseError: LocalizedError, CustomNSError, Sendable, Equatable {
 
 open class PersistentContainer: NSPersistentContainer, @unchecked Sendable {
     open var isMigrationRequired: Bool {
-        #if !os(tvOS)
         guard FileManager.default.altstoreSharedDirectory != nil else {
             return false
         }
-        #endif
         for description in self.persistentStoreDescriptions {
             guard let url = description.url,
                   let metadata = try? NSPersistentStoreCoordinator.metadataForPersistentStore(ofType: description.type, at: url, options: description.options) else {
@@ -75,9 +73,6 @@ open class PersistentContainer: NSPersistentContainer, @unchecked Sendable {
     private let pendingSaveParentBackgroundContexts = NSHashTable<NSManagedObjectContext>.weakObjects()
     
     open override class func defaultDirectoryURL() -> URL {
-        #if os(tvOS)
-        return FileManager.default.cachesDirectory
-        #else
         guard let sharedDirectoryURL = FileManager.default.altstoreSharedDirectory else {
             return FileManager.default.temporaryDirectory.appendingPathComponent("MissingAppGroupContainer")
         }
@@ -86,7 +81,6 @@ open class PersistentContainer: NSPersistentContainer, @unchecked Sendable {
         try? FileManager.default.createDirectory(at: databaseDirectoryURL, withIntermediateDirectories: true, attributes: nil)
 
         return databaseDirectoryURL
-        #endif
     }
     
     public init(name: String, bundle: Bundle) {
@@ -110,13 +104,11 @@ open class PersistentContainer: NSPersistentContainer, @unchecked Sendable {
     }
     
     open func loadPersistentStores() async throws {
-        #if !os(tvOS)
         guard FileManager.default.altstoreSharedDirectory != nil else {
             throw DatabaseError.missingAppGroup(
                 reason: NSLocalizedString("Unable to access the shared App Group container. Refusing to create or use a private sandbox fallback database.", comment: "")
             )
         }
-        #endif
 
         for description in self.persistentStoreDescriptions {
             guard let url = description.url,

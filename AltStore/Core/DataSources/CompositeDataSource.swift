@@ -225,7 +225,6 @@ extension CompositeDataSource: AnyCompositeDataSource {
 }
 
 open class CompositeCollectionViewDataSource<ContentType>: CompositeDataSource<ContentType, UICollectionViewCell, UICollectionView, UICollectionViewDataSource> {}
-open class CompositeTableViewDataSource<ContentType>: CompositeDataSource<ContentType, UITableViewCell, UITableView, UITableViewDataSource> {}
 
 open class CompositeCollectionViewPrefetchingDataSource<ContentType, PrefetchContentType>: CompositeCollectionViewDataSource<ContentType>, CellContentPrefetchingDataSource, UICollectionViewDataSourcePrefetching {
     public var prefetchItemCache = NSCache<AnyObject, AnyObject>()
@@ -325,100 +324,3 @@ open class CompositeCollectionViewPrefetchingDataSource<ContentType, PrefetchCon
     }
 }
 
-open class CompositeTableViewPrefetchingDataSource<ContentType, PrefetchContentType>: CompositeTableViewDataSource<ContentType>, CellContentPrefetchingDataSource, UITableViewDataSourcePrefetching {
-    public var prefetchItemCache = NSCache<AnyObject, AnyObject>()
-    public var prefetchHandler: ((ContentType, IndexPath) async throws -> PrefetchContentType?)?
-    public var prefetchCompletionHandler: ((UITableViewCell, PrefetchContentType?, IndexPath, Error?) -> Void)?
-    
-    private var prefetchTasks: [IndexPath: Task<Void, Never>] = [:]
-
-    public override func configureCell(_ cell: UITableViewCell, at indexPath: IndexPath) {
-        super.configureCell(cell, at: indexPath)
-        
-        guard let prefetchHandler else {
-            if let resolved = resolve(indexPath),
-               let _ = resolved.dataSource as? any CellContentPrefetchingDataSource {
-                resolved.dataSource.configureAnyCell(cell, at: resolved.indexPath)
-            }
-            return
-        }
-        
-        prefetchTasks[indexPath]?.cancel()
-        
-        let item = self.item(at: indexPath)
-        if let cached = prefetchItemCache.object(forKey: item as AnyObject) as? PrefetchContentType {
-            self.prefetchCompletionHandler?(cell, cached, indexPath, nil)
-            return
-        }
-        
-        prefetchTasks[indexPath] = Task { @MainActor [weak self, weak cell] in
-            defer { self?.prefetchTasks.removeValue(forKey: indexPath) }
-            do {
-                let content = try await prefetchHandler(item, indexPath)
-                guard !Task.isCancelled else { return }
-                
-                if let content
-                {
-                    self?.prefetchItemCache.setObject(content as AnyObject, forKey: item as AnyObject)
-                }
-                
-                guard let self, let cell else { return }
-                if let tableView = self.contentView,
-                   let cellIndexPath = tableView.indexPath(for: cell) {
-                    let localIndexPath = self.localIndexPath(for: cellIndexPath) ?? cellIndexPath
-                    if self.isValidIndexPath(localIndexPath) {
-                        let currentItem = self.item(at: localIndexPath)
-                        if (currentItem as AnyObject) === (item as AnyObject) || localIndexPath == indexPath {
-                            self.prefetchCompletionHandler?(cell, content, localIndexPath, nil)
-                        }
-                    }
-                } else {
-                    self.prefetchCompletionHandler?(cell, content, indexPath, nil)
-                }
-            } catch {
-                guard !Task.isCancelled else { return }
-                guard let self, let cell else { return }
-                self.prefetchCompletionHandler?(cell, nil, indexPath, error)
-            }
-        }
-    }
-
-    public func tableView(_ tableView: UITableView, prefetchRowsAt indexPaths: [IndexPath]) {
-        for indexPath in indexPaths {
-            guard isValidIndexPath(indexPath) else { continue }
-            guard let prefetchHandler else {
-                if let resolved = resolve(indexPath),
-                   let childPrefetching = resolved.dataSource as? any UITableViewDataSourcePrefetching {
-                    childPrefetching.tableView(tableView, prefetchRowsAt: [resolved.indexPath])
-                }
-                continue
-            }
-            
-            let item = self.item(at: indexPath)
-            if prefetchItemCache.object(forKey: item as AnyObject) != nil {
-                continue
-            }
-            guard prefetchTasks[indexPath] == nil else { continue }
-            
-            prefetchTasks[indexPath] = Task { [weak self] in
-                defer { self?.prefetchTasks.removeValue(forKey: indexPath) }
-                guard let content = try? await prefetchHandler(item, indexPath) else { return }
-                guard !Task.isCancelled else { return }
-                self?.prefetchItemCache.setObject(content as AnyObject, forKey: item as AnyObject)
-            }
-        }
-    }
-    public func tableView(_ tableView: UITableView, cancelPrefetchingForRowsAt indexPaths: [IndexPath]) {
-        for indexPath in indexPaths {
-            if prefetchHandler == nil {
-                if let resolved = resolve(indexPath),
-                   let childPrefetching = resolved.dataSource as? any UITableViewDataSourcePrefetching {
-                    childPrefetching.tableView?(tableView, cancelPrefetchingForRowsAt: [resolved.indexPath])
-                }
-                continue
-            }
-            prefetchTasks[indexPath]?.cancel()
-            prefetchTasks.removeValue(forKey: indexPath)
-        }
-    }
-}

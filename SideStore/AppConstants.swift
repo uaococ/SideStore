@@ -53,10 +53,6 @@ public enum AppConstants {
         public static let defaultServerURL      = "http://\(bonjourServiceName).\(bonjourServiceType).local:8080".lowercased()
     }
     
-    public enum WebTransferServer {
-        public static let defaultPort: UInt16 = 8080
-    }
-    public typealias PairingWebServer = WebTransferServer
 
     public enum Anisette {
         public static let hiddenBaseDirectoryName     = ".anisette"

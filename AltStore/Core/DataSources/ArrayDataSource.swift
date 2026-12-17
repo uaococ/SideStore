@@ -52,7 +52,6 @@ open class ArrayDataSource<ContentType, CellType: UIView & CellContentCell, View
 }
 
 open class ArrayCollectionViewDataSource<ContentType>: ArrayDataSource<ContentType, UICollectionViewCell, UICollectionView, UICollectionViewDataSource> {}
-open class ArrayTableViewDataSource<ContentType>: ArrayDataSource<ContentType, UITableViewCell, UITableView, UITableViewDataSource> {}
 
 open class ArrayCollectionViewPrefetchingDataSource<ContentType, PrefetchContentType>: ArrayCollectionViewDataSource<ContentType>, CellContentPrefetchingDataSource, UICollectionViewDataSourcePrefetching {
     public var prefetchItemCache = NSCache<AnyObject, AnyObject>()
@@ -132,80 +131,3 @@ open class ArrayCollectionViewPrefetchingDataSource<ContentType, PrefetchContent
     }
 }
 
-open class ArrayTableViewPrefetchingDataSource<ContentType, PrefetchContentType>: ArrayTableViewDataSource<ContentType>, CellContentPrefetchingDataSource, UITableViewDataSourcePrefetching {
-    public var prefetchItemCache = NSCache<AnyObject, AnyObject>()
-    public var prefetchHandler: ((ContentType, IndexPath) async throws -> PrefetchContentType?)?
-    public var prefetchCompletionHandler: ((UITableViewCell, PrefetchContentType?, IndexPath, Error?) -> Void)?
-    
-    private var prefetchTasks: [IndexPath: Task<Void, Never>] = [:]
-
-    public override func configureCell(_ cell: UITableViewCell, at indexPath: IndexPath) {
-        super.configureCell(cell, at: indexPath)
-        
-        prefetchTasks[indexPath]?.cancel()
-        
-        let item = self.item(at: indexPath)
-        if let cached = prefetchItemCache.object(forKey: item as AnyObject) as? PrefetchContentType {
-            self.prefetchCompletionHandler?(cell, cached, indexPath, nil)
-            return
-        }
-        
-        guard let prefetchHandler else { return }
-        
-        prefetchTasks[indexPath] = Task { @MainActor [weak self, weak cell] in
-            defer { self?.prefetchTasks.removeValue(forKey: indexPath) }
-            do {
-                let content = try await prefetchHandler(item, indexPath)
-                guard !Task.isCancelled else { return }
-                
-                if let content
-                {
-                    self?.prefetchItemCache.setObject(content as AnyObject, forKey: item as AnyObject)
-                }
-                
-                guard let self, let cell else { return }
-                if let tableView = self.contentView,
-                   let cellIndexPath = tableView.indexPath(for: cell) {
-                    let localIndexPath = self.localIndexPath(for: cellIndexPath) ?? cellIndexPath
-                    if self.isValidIndexPath(localIndexPath) {
-                        let currentItem = self.item(at: localIndexPath)
-                        if (currentItem as AnyObject) === (item as AnyObject) || localIndexPath == indexPath {
-                            self.prefetchCompletionHandler?(cell, content, localIndexPath, nil)
-                        }
-                    }
-                } else {
-                    self.prefetchCompletionHandler?(cell, content, indexPath, nil)
-                }
-            } catch {
-                guard !Task.isCancelled else { return }
-                guard let self, let cell else { return }
-                self.prefetchCompletionHandler?(cell, nil, indexPath, error)
-            }
-        }
-    }
-
-    public func tableView(_ tableView: UITableView, prefetchRowsAt indexPaths: [IndexPath]) {
-        guard let prefetchHandler else { return }
-        for indexPath in indexPaths {
-            guard isValidIndexPath(indexPath) else { continue }
-            let item = self.item(at: indexPath)
-            if prefetchItemCache.object(forKey: item as AnyObject) != nil {
-                continue
-            }
-            guard prefetchTasks[indexPath] == nil else { continue }
-            
-            prefetchTasks[indexPath] = Task { [weak self] in
-                defer { self?.prefetchTasks.removeValue(forKey: indexPath) }
-                guard let content = try? await prefetchHandler(item, indexPath) else { return }
-                guard !Task.isCancelled else { return }
-                self?.prefetchItemCache.setObject(content as AnyObject, forKey: item as AnyObject)
-            }
-        }
-    }
-    public func tableView(_ tableView: UITableView, cancelPrefetchingForRowsAt indexPaths: [IndexPath]) {
-        for indexPath in indexPaths {
-            prefetchTasks[indexPath]?.cancel()
-            prefetchTasks.removeValue(forKey: indexPath)
-        }
-    }
-}

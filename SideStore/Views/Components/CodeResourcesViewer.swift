@@ -227,12 +227,8 @@ struct CodeResourcesViewer: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        #if !os(tvOS)
         .listStyle(InsetGroupedListStyle())
         .navigationBarTitleDisplayMode(.inline)
-        #else
-        .listStyle(GroupedListStyle())
-        #endif
         .navigationTitle(url.lastPathComponent)
         .searchable(text: $searchQuery, prompt: "Search sealed files or rules")
         .overlay(
@@ -333,9 +329,7 @@ struct CodeResourcesViewer: View {
 
     private func copyEntryInfo(_ entry: CodeResourceEntry) {
         let textToCopy = entry.hash2Hex ?? entry.hashHex ?? entry.path
-        #if !os(tvOS)
         UIPasteboard.general.string = textToCopy
-        #endif
         self.toastMessage = "Copied \(entry.path.components(separatedBy: "/").last ?? entry.path) to clipboard"
         withAnimation {
             self.isShowingToast = true

@@ -22,10 +22,8 @@ enum CertificateExporter {
     }
     
     static func copyPublicCertAsPEM(_ cert: ALTX509Certificate, onError: @escaping (String) -> Void) {
-        #if !os(tvOS)
         guard let data = cert.data else { onError("Public certificate data is missing."); return }
         UIPasteboard.general.string = String(data: data, encoding: .utf8) ?? data.base64EncodedString()
-        #endif
     }
     
     static func shareP12(_ cert: ALTCertificate, password: String, onShare: ((URL) -> Void)? = nil, onError: @escaping (String) -> Void) {
@@ -49,11 +47,9 @@ enum CertificateExporter {
     }
     
     static func copyPrivateKey(_ cert: ALTCertificate) {
-        #if !os(tvOS)
         let keyData = cert.privateKey
         UIPasteboard.general.string = String(data: keyData, encoding: .utf8) ?? keyData.base64EncodedString()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-        #endif
     }
     
     private static func share(data: Data, filename: String, onShare: ((URL) -> Void)? = nil, onError: @escaping (String) -> Void) {
@@ -71,15 +67,11 @@ enum CertificateExporter {
             return
         }
         guard let rootVC = UIApplication.shared.topViewController() else { return }
-        #if !os(tvOS)
         let activityVC = UIActivityViewController(activityItems: [tempURL], applicationActivities: nil)
         if let popover = activityVC.popoverPresentationController {
             popover.sourceView = rootVC.view
             popover.sourceRect = rootVC.view.bounds
         }
         rootVC.present(activityVC, animated: true)
-        #else
-        TVWebFileTransferManager.shared.startExport(fileURL: tempURL, title: "Export Certificate / Key", presentingVC: rootVC)
-        #endif
     }
 }

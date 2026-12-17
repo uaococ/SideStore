@@ -92,9 +92,7 @@ struct CertificateRowView: View {
                 }
             }
             SwiftUI.Button {
-                #if !os(tvOS)
                 UIPasteboard.general.string = cert.serialNumber
-                #endif
             } label: {
                 Label("Copy S/N", systemImage: "doc.on.doc")
             }
@@ -181,15 +179,11 @@ private struct AdaptiveMenu<Content: View>: View {
     @ViewBuilder let content: () -> Content
     
     var body: some View {
-        #if !os(tvOS)
         Menu {
             content()
         } label: {
             Label(title, systemImage: systemImage)
         }
-        #else
-        content()
-        #endif
     }
 }
 

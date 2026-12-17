@@ -35,7 +35,6 @@ final class TabBarController: UITabBarController
     private var _viewDidAppear = false
     
     private var sourcesViewController: SourcesViewController!
-    private var badgeObservations = [NSKeyValueObservation]()
     private var sidebarTabsByIdentifier = [String: AnyObject]()
     private var rootNavigationControllers = [UINavigationController]()
     private var lastSidebarShowing: Bool?
@@ -46,7 +45,6 @@ final class TabBarController: UITabBarController
     private var originalTitleModes = [ObjectIdentifier: UINavigationItem.LargeTitleDisplayMode]()
     private var originalPrefersLargeTitles = [ObjectIdentifier: Bool]()
     private var needsTopSnap = Set<ObjectIdentifier>()
-    private var needsTabBarRefresh = false
     private var lastTabSelection = Date.distantPast
     private var reassertScheduledAfterSelection = false
     
@@ -122,7 +120,6 @@ final class TabBarController: UITabBarController
         
         self.showSidebarOnLaunchIfPossible()
         self.installSentinelIfNeeded()
-        self.selectFirstVisibleTabIfNeeded()
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
             self?.endLaunchCover()
@@ -199,12 +196,11 @@ private extension TabBarController
     /// iPhone and iPad on iOS 17 and earlier keep the regular tab bar.
     func configureSidebarIfNeeded()
     {
-        #if os(iOS)
         guard Self.usesUITabs, #available(iOS 18.0, *), UIDevice.current.userInterfaceIdiom == .pad,
               let navigationControllers = self.viewControllers, navigationControllers.count == Tab.allCases.count
         else { return }
         
-        // Asset icons and the SF Symbol used for Browse have different intrinsic sizes, which indents that row's label.
+        // Asset icons have different intrinsic sizes, which indents that row's label.
         // Redraw every icon into one canvas so the sidebar rows line up.
         let iconSize = CGSize(width: 24, height: 24)
         
@@ -278,7 +274,7 @@ private extension TabBarController
             self.tabs = [group]
             NSSetUncaughtExceptionHandler(previousHandler)
             
-            group.selectedChild = self.firstVisibleTab() ?? tabs[Tab.apps.rawValue]
+            group.selectedChild = (self.sidebarTabsByIdentifier[Tab.apps.identifier] as? UITab) ?? tabs[Tab.apps.rawValue]
             self.groupActive = true
             self.syncGroupContent()
             self.startGroupSupervision()
@@ -290,13 +286,11 @@ private extension TabBarController
             self.tabs = tabs
         }
         
-        self.observeBadges(for: tabs)
         self.delegate = self
         
         // Open on Apps by default.
-        if !self.groupActive { self.selectedTab = self.firstVisibleTab() ?? tabs[Tab.apps.rawValue] }
+        if !self.groupActive { self.selectedTab = (self.sidebarTabsByIdentifier[Tab.apps.identifier] as? UITab) ?? tabs[Tab.apps.rawValue] }
         self.showSidebarOnLaunchIfPossible()
-        #endif
     }
     
     /// Puts tabs in the order saved from the sidebar group, so the flat tab bar and the group share one order.
@@ -314,43 +308,6 @@ private extension TabBarController
             let r = rank[rhs.element.identifier] ?? (saved.count + rhs.offset)
             return l < r
         }.map { $0.element }
-    }
-    
-    /// First tab (Apps, Sources, Settings). Hiding is disabled, so this is Apps.
-    @available(iOS 18.0, *)
-    func firstVisibleTab() -> UITab?
-    {
-        #if os(iOS)
-        guard #available(iOS 18.0, *) else { return nil }
-        
-        for tab in Tab.allCases
-        {
-            guard let uiTab = self.sidebarTabsByIdentifier[tab.identifier] as? UITab else { continue }
-            if !uiTab.isHidden { return uiTab }
-        }
-        #endif
-        return nil
-    }
-    
-    /// When the selected tab gets hidden (or was hidden in an earlier session), move to the first one that is still shown.
-    func selectFirstVisibleTabIfNeeded()
-    {
-        #if os(iOS)
-        guard #available(iOS 18.0, *), self.sidebarTabsActive else { return }
-        let group = self.selectedTab as? UITabGroup
-        guard let selected = group?.selectedChild ?? self.selectedTab, selected.isHidden || selected.parent?.isHidden == true else { return }
-        guard let first = self.firstVisibleTab(), first !== selected else { return }
-        
-        if let group, self.groupActive
-        {
-            group.selectedChild = first
-            self.syncGroupContent()
-        }
-        else
-        {
-            self.selectedTab = first
-        }
-        #endif
     }
     
     // MARK: Tab group support
@@ -377,8 +334,9 @@ private extension TabBarController
         self.reassertTitleMode()
     }
     
-    /// UIKit gives no callback for every way a child can be selected in the sidebar, so the host is checked on a short timer.
-    /// If nothing is ever displayed (the group's content never shows up), the group is switched off and the flat tabs come back.
+    /// UIKit gives no callback for every way a child can be selected in the sidebar, so the host is checked
+    /// on a short timer for the first few seconds after launch, then the timer stops (selection changes
+    /// after that arrive through the delegate). If nothing is ever displayed, the group is switched off.
     @available(iOS 18.0, *)
     func startGroupSupervision()
     {
@@ -390,6 +348,11 @@ private extension TabBarController
                 self.syncGroupContent()
                 
                 self.groupHealthChecks += 1
+                if self.groupHealthChecks >= 20
+                {
+                    self.groupTimer?.invalidate()
+                    self.groupTimer = nil
+                }
                 guard self.groupHealthChecks == 12 || self.groupHealthChecks == 20 else { return }
                 
                 let visible = self.groupHost.current?.viewIfLoaded?.window != nil
@@ -423,46 +386,11 @@ private extension TabBarController
         }
         
         self.tabs = flat
-        self.observeBadges(for: flat)
         if let selectedIdentifier, let match = flat.first(where: { $0.identifier == selectedIdentifier }) { self.selectedTab = match }
-    }
-    
-    @available(iOS 18.0, *)
-    func observeBadges(for tabs: [UITab])
-    {
-        // The My Apps update badge is set on the navigation controller's tabBarItem, which UITab does not read.
-        // Mirror every item's badge onto its UITab so the sidebar and the floating tab bar show it too.
-        self.badgeObservations = tabs.compactMap { uiTab -> NSKeyValueObservation? in
-            guard let tabBarItem = self.navigationControllersByIdentifier[uiTab.identifier]?.tabBarItem else { return nil }
-            return tabBarItem.observe(\.badgeValue, options: [.initial, .new]) { [weak uiTab] item, _ in
-                DispatchQueue.main.async { uiTab?.badgeValue = item.badgeValue }
-            }
-        }
-    }
-    
-    /// Tabs brought back from the sidebar's Edit mode did not return to the floating tab bar, so rebuild its items once.
-    /// Needs testing on device.
-    func refreshTabBarItemsIfNeeded()
-    {
-        #if os(iOS)
-        guard #available(iOS 18.0, *), self.needsTabBarRefresh else { return }
-        self.needsTabBarRefresh = false
-        
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-            guard let self, self.sidebar.isHidden else { self?.needsTabBarRefresh = true; return }
-            UIView.performWithoutAnimation {
-                self.setTabBarHidden(true, animated: false)
-                self.setTabBarHidden(false, animated: false)
-                // Re-applying the same tabs makes UIKit rebuild the tab bar's item list from each tab's current isHidden. Needs proper testing.
-                if self.tabs.allSatisfy({ !($0 is UITabGroup) }) { self.setTabs(self.tabs, animated: false) }
-            }
-        }
-        #endif
     }
     
     func showSidebarOnLaunchIfPossible()
     {
-        #if os(iOS)
         guard !self.sidebarOpenedAtLaunch, #available(iOS 18.0, *), self.sidebarTabsActive else { return }
         
         let wantsSidebar = Self.savedSidebarVisible
@@ -490,7 +418,6 @@ private extension TabBarController
                 self.applyTitleModes(sidebarShowing: true, animated: false)
             }
         }
-        #endif
     }
     
     func endLaunchCover()
@@ -558,7 +485,6 @@ private extension TabBarController
             UserDefaults.standard.set(sidebarShowing, forKey: Self.sidebarVisibleKey)
         }
         
-        if !sidebarShowing { self.refreshTabBarItemsIfNeeded() }
         
         // Flip the titles together with the layout change (not after it), so the old header never lingers or goes missing.
         let animated = self.persistsSidebarState
@@ -735,7 +661,6 @@ private extension TabBarController
     /// Identity-based selection when `UITab`s are in use (indices are not stable with the sidebar), index-based otherwise.
     private func select(_ tab: Tab)
     {
-        #if os(iOS)
         if #available(iOS 18.0, *), self.sidebarTabsActive,
            let match = self.sidebarTabsByIdentifier[tab.identifier] as? UITab
         {
@@ -751,19 +676,16 @@ private extension TabBarController
             }
             return
         }
-        #endif
         
         self.selectedIndex = tab.rawValue
     }
     
     var sidebarTabsActive: Bool
     {
-        #if os(iOS)
         if #available(iOS 18.0, *)
         {
             return Self.usesUITabs && UIDevice.current.userInterfaceIdiom == .pad && !self.tabs.isEmpty
         }
-        #endif
         return false
     }
 }
@@ -807,17 +729,6 @@ extension TabBarController: UITabBarControllerDelegate
         UserDefaults.standard.set(order, forKey: Self.tabOrderKey)
     }
     
-    func tabBarController(_ tabBarController: UITabBarController, visibilityDidChangeFor tabs: [UITab])
-    {
-        debugLog("[TabVisibility] changed: \(tabs.map { "\($0.identifier)=\($0.isHidden ? "hidden" : "shown")" })")
-        if tabs.contains(where: { !$0.isHidden })
-        {
-            self.needsTabBarRefresh = true
-            if self.sidebar.isHidden { self.refreshTabBarItemsIfNeeded() }
-        }
-        
-        self.selectFirstVisibleTabIfNeeded()
-    }
 }
 
 /// Content of the tab group. UIKit only swaps view controllers for root tabs, so this embeds the selected child's navigation controller.

@@ -23,13 +23,8 @@ struct SplashView: View {
 
     var body: some View {
         ZStack {
-            #if !os(tvOS)
                 Color(.systemBackground)
                     .ignoresSafeArea()
-            #else
-                Color.black
-                    .ignoresSafeArea()
-            #endif
 
             VStack(spacing: 16) {
                 Spacer()

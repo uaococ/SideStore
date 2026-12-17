@@ -11,8 +11,8 @@ import UniformTypeIdentifiers
 import SideSign
 
 private extension Color {
-    static let settingsRowBackground = Color.white
-    static let settingsDivider = Color.black.opacity(0.1)
+    static let settingsRowBackground = Color(uiColor: .secondarySystemGroupedBackground)
+    static let settingsDivider = Color(uiColor: .separator)
 }
 
 @MainActor
@@ -364,22 +364,7 @@ struct SideSignConfigurationView: View {
 
                     VStack(spacing: 0) {
                         SwiftUI.Button {
-                            #if !os(tvOS)
                             showingFileImporter = true
-                            #else
-                            if let topVC = UIApplication.shared.topViewController() {
-                                TVWebFileTransferManager.shared.startImport(
-                                    acceptedExtensions: ["json"],
-                                    title: "Import SideSign Config JSON",
-                                    presentingVC: topVC
-                                ) { fileURL in
-                                    guard let fileURL = fileURL else { return }
-                                    Task {
-                                        await viewModel.importJSON(url: fileURL)
-                                    }
-                                }
-                            }
-                            #endif
                         } label: {
                             HStack {
                                 Label("Import Config JSON", systemImage: "square.and.arrow.down")
@@ -451,9 +436,7 @@ struct SideSignConfigurationView: View {
         }
         .background(Color(uiColor: .settingsBackground).ignoresSafeArea())
         .navigationTitle("SideSign Config")
-        #if !os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
-        #endif
         .overlay(
             Group {
                 if viewModel.isLoading {
@@ -464,7 +447,6 @@ struct SideSignConfigurationView: View {
                 }
             }
         )
-        #if !os(tvOS)
         .fileImporter(
             isPresented: $showingFileImporter,
             allowedContentTypes: [.json],
@@ -481,7 +463,6 @@ struct SideSignConfigurationView: View {
                 viewModel.showToast(text: "File Selection Failed", error: error)
             }
         }
-        #endif
         .sheet(isPresented: Binding<Bool>(
             get: { exportURL != nil },
             set: { if !$0 { exportURL = nil } }
@@ -518,7 +499,6 @@ struct SideSignConfigurationView: View {
             }
 
             if isMultiline {
-                #if !os(tvOS)
                 TextEditor(text: text)
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundColor(.primary)
@@ -526,14 +506,6 @@ struct SideSignConfigurationView: View {
                     .padding(6)
                     .background(Color.black.opacity(0.05))
                     .cornerRadius(8)
-                #else
-                TextField(placeholder, text: text)
-                    .font(.system(size: 13, design: .monospaced))
-                    .foregroundColor(.primary)
-                    .padding(8)
-                    .background(Color.black.opacity(0.05))
-                    .cornerRadius(8)
-                #endif
             } else {
                 TextField(placeholder, text: text)
                     .font(.system(size: 13, design: .monospaced))

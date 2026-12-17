@@ -47,7 +47,6 @@ struct CertificatesListView: View {
                                 onDelete:    { onDelete(cert) }
                             )
                         }
-                        #if !os(tvOS)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             if viewModel.remoteSerials.contains(cert.serialNumber) {
                                 SwiftUI.Button(role: .destructive) {
@@ -81,7 +80,6 @@ struct CertificatesListView: View {
                                 .tint(.green)
                             }
                         }
-                        #endif
                     }
                 } header: {
                     CertGroupHeaderView(group: group, viewModel: viewModel)
@@ -98,10 +96,6 @@ struct CertificatesListView: View {
 private struct CertGroupHeaderView: View {
     let group: GroupedCertificates
     @ObservedObject var viewModel: CertificatesViewModel
-    #if os(tvOS)
-    @State private var showSortDialog: Bool = false
-    @State private var showGroupDialog: Bool = false
-    #endif
     
     private var headerTitle: String {
         if group.name == "Certificates" {
@@ -120,7 +114,6 @@ private struct CertGroupHeaderView: View {
         HStack(spacing: 12) {
             Text(headerTitle)
             Spacer()
-            #if !os(tvOS)
             Menu {
                 ForEach(SortOption.allCases) { option in
                     SwiftUI.Button {
@@ -146,33 +139,6 @@ private struct CertGroupHeaderView: View {
             } label: {
                 Image(systemName: "rectangle.3.group").font(.system(size: 13)).foregroundColor(.accentColor)
             }
-            #else
-            SwiftUI.Button {
-                showSortDialog = true
-            } label: {
-                Image(systemName: "arrow.up.arrow.down").font(.system(size: 13)).foregroundColor(.accentColor)
-            }
-            .confirmationDialog("Sort Certificates", isPresented: $showSortDialog) {
-                ForEach(SortOption.allCases) { option in
-                    SwiftUI.Button("\(option.rawValue) \(viewModel.currentSort == option && viewModel.isAscending ? "↑" : "↓")") {
-                        if viewModel.currentSort == option { viewModel.isAscending.toggle() }
-                        else { viewModel.currentSort = option; viewModel.isAscending = (option == .name) }
-                    }
-                }
-            }
-            SwiftUI.Button {
-                showGroupDialog = true
-            } label: {
-                Image(systemName: "rectangle.3.group").font(.system(size: 13)).foregroundColor(.accentColor)
-            }
-            .confirmationDialog("Group Certificates", isPresented: $showGroupDialog) {
-                ForEach(GroupOption.allCases) { option in
-                    SwiftUI.Button(option.rawValue) {
-                        viewModel.currentGroup = option
-                    }
-                }
-            }
-            #endif
             SwiftUI.Button {
                 viewModel.isSectionHideActive.toggle()
             } label: {
@@ -191,16 +157,8 @@ private struct AdaptiveTappableRow<Content: View>: View {
     @ViewBuilder let content: () -> Content
     
     var body: some View {
-        #if !os(tvOS)
         content()
             .contentShape(Rectangle())
             .onTapGesture(perform: action)
-        #else
-        SwiftUI.Button(action: action) {
-            content()
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PlainButtonStyle())
-        #endif
     }
 }

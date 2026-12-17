@@ -195,22 +195,18 @@ private extension AppIDsViewController
         
         if !isInitialLoading
         {
-            #if !os(tvOS)
             self.collectionView.refreshControl?.endRefreshing()
-            #endif
             self.activityIndicatorBarButtonItem.isIndicatingActivity = false
             
             self.navigationItem.leftBarButtonItem = nil
             self.navigationItem.rightBarButtonItem = self.doneBarButtonItem
             
-            #if !os(tvOS)
             if self.collectionView.refreshControl == nil
             {
                 let refreshControl = UIRefreshControl()
                 refreshControl.addTarget(self, action: #selector(AppIDsViewController.fetchAppIDs), for: .primaryActionTriggered)
                 self.collectionView.refreshControl = refreshControl
             }
-            #endif
         }
         else
         {

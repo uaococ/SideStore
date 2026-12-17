@@ -91,11 +91,7 @@ public struct DirectoryExplorerView: View {
                     DirectoryItemListSectionView(viewModel: viewModel, clipboard: clipboard, onSelectFolder: onSelectFolder)
                     EmptyPasteAreaSectionView(viewModel: viewModel, clipboard: clipboard)
                 }
-                #if !os(tvOS)
                 .listStyle(.insetGrouped)
-                #else
-                .listStyle(.grouped)
-                #endif
                 .searchable(text: $viewModel.searchText, prompt: "Search files & folders")
             }
             
@@ -112,9 +108,7 @@ public struct DirectoryExplorerView: View {
             }
         }
         .navigationTitle(viewModel.currentURL.lastPathComponent)
-        #if !os(tvOS)
         .navigationBarTitleDisplayMode(.inline)
-        #endif
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 TrailingToolbarMenuView(viewModel: viewModel)
@@ -390,11 +384,7 @@ private struct SelectionActionBarView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        #if !os(tvOS)
         .background(Color(UIColor.tertiarySystemBackground))
-        #else
-        .background(Color.white.opacity(0.08))
-        #endif
         .onAppear {
             updateState()
         }
@@ -446,11 +436,7 @@ private struct BottomInformationBarView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        #if !os(tvOS)
         .background(Color(UIColor.secondarySystemBackground))
-        #else
-        .background(Color.white.opacity(0.1))
-        #endif
         .onAppear {
             updateState()
         }
@@ -478,12 +464,8 @@ private struct TrailingToolbarMenuView: View {
     @State private var sortAscending: Bool = true
     @State private var groupFoldersFirst: Bool = true
     @State private var isTextWrapEnabled: Bool = true
-    #if os(tvOS)
-    @State private var showTvMenu: Bool = false
-    #endif
     
     var body: some View {
-        #if !os(tvOS)
         Menu {
             SwiftUI.Button {
                 viewModel.isSelectionMode.toggle()
@@ -529,41 +511,6 @@ private struct TrailingToolbarMenuView: View {
         .onReceive(viewModel.objectWillChange.receive(on: DispatchQueue.main)) { _ in
             updateState()
         }
-        #else
-        SwiftUI.Button {
-            showTvMenu = true
-        } label: {
-            Image(systemName: "ellipsis.circle")
-        }
-        .confirmationDialog("Options", isPresented: $showTvMenu) {
-            SwiftUI.Button(isSelectionMode ? "Done Selecting" : "Select") {
-                viewModel.isSelectionMode.toggle()
-                if !viewModel.isSelectionMode { viewModel.selectedURLs.removeAll() }
-            }
-            ForEach(StorageSortOption.allCases) { option in
-                SwiftUI.Button("Sort: \(option.rawValue)") {
-                    if viewModel.sortOption == option {
-                        viewModel.sortAscending.toggle()
-                    } else {
-                        viewModel.sortOption = option
-                        viewModel.sortAscending = true
-                    }
-                }
-            }
-            SwiftUI.Button(groupFoldersFirst ? "Don't Group Folders First" : "Group Folders First") {
-                viewModel.groupFoldersFirst.toggle()
-            }
-            SwiftUI.Button(isTextWrapEnabled ? "Disable Text Wrap" : "Enable Text Wrap") {
-                viewModel.isTextWrapEnabled.toggle()
-            }
-        }
-        .onAppear {
-            updateState()
-        }
-        .onReceive(viewModel.objectWillChange.receive(on: DispatchQueue.main)) { _ in
-            updateState()
-        }
-        #endif
     }
     
     private func updateState() {
@@ -714,16 +661,8 @@ private struct AdaptiveTappableRow<Content: View>: View {
     @ViewBuilder let content: () -> Content
     
     var body: some View {
-        #if !os(tvOS)
         content()
             .contentShape(Rectangle())
             .onTapGesture(perform: action)
-        #else
-        SwiftUI.Button(action: action) {
-            content()
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PlainButtonStyle())
-        #endif
     }
 }

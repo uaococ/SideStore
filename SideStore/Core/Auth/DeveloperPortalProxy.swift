@@ -13,9 +13,7 @@ public class DeveloperPortalProxy {
     public static let shared: DeveloperPortalProxy = DeveloperPortalProxyWithAuth()
     
     public static var currentDeviceType: ALTDeviceType {
-        #if os(tvOS)
-        return .tv
-        #elseif os(visionOS)
+        #if os(visionOS)
         return .vision
         #elseif os(watchOS)
         return .watch
@@ -200,11 +198,7 @@ public class DeveloperPortalProxy {
     public func createProvisioningProfile(name: String, appID: ALTAppID, certificateIDs: [String], deviceIDs: [String], team: ALTTeam? = nil) async throws -> ALTProvisioningProfile {
         let session = try await self.getSession()
         let team = try await self.getTeam(team)
-        #if os(tvOS)
-        let subPlatform: String? = "tvOS"
-        #else
         let subPlatform: String? = nil
-        #endif
         return try await ALTAppleAPI.shared.createProvisioningProfile(name: name, appID: appID, certificateIDs: certificateIDs, deviceIDs: deviceIDs, subPlatform: subPlatform, team: team, session: session)
     }
 
@@ -217,11 +211,7 @@ public class DeveloperPortalProxy {
     public func updateProvisioningProfile(profileID: String, name: String, appIDId: String, certificateIDs: [String], deviceIDs: [String], team: ALTTeam? = nil) async throws -> ALTProvisioningProfile {
         let session = try await self.getSession()
         let team = try await self.getTeam(team)
-        #if os(tvOS)
-        let subPlatform: String? = "tvOS"
-        #else
         let subPlatform: String? = nil
-        #endif
         return try await ALTAppleAPI.shared.updateProvisioningProfile(profileID: profileID, name: name, appIDId: appIDId, certificateIDs: certificateIDs, deviceIDs: deviceIDs, subPlatform: subPlatform, team: team, session: session)
     }
 

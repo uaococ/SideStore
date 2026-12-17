@@ -10,11 +10,7 @@ import Foundation
 
 public extension FileManager {
     var documentsDirectory: URL {
-        #if os(tvOS)
-        return self.cachesDirectory
-        #else
         return self.urls(for: .documentDirectory, in: .userDomainMask).first!
-        #endif
     }
 
     var libraryDirectory: URL {
@@ -22,11 +18,7 @@ public extension FileManager {
     }
 
     var applicationSupportDirectory: URL {
-        #if os(tvOS)
-        return self.cachesDirectory
-        #else
         return self.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        #endif
     }
 
     var cachesDirectory: URL {

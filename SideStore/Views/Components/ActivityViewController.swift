@@ -6,7 +6,6 @@
 //  Copyright © 2026 SideStore. All rights reserved.
 //
 
-#if !os(tvOS)
 import UIKit
 import SwiftUI
 
@@ -32,36 +31,3 @@ struct ActivityViewController: UIViewControllerRepresentable {
 }
 
 
-#else
-import UIKit
-import SwiftUI
-
-struct ActivityViewController: UIViewControllerRepresentable {
-    var activityItems: [Any]
-    var applicationActivities: [Any]? = nil
-
-    init(activityItems: [Any], applicationActivities: [Any]? = nil) {
-        self.activityItems = activityItems
-        self.applicationActivities = applicationActivities
-    }
-
-    init(items: [Any], applicationActivities: [Any]? = nil) {
-        self.activityItems = items
-        self.applicationActivities = applicationActivities
-    }
-
-    func makeUIViewController(context: Context) -> UIViewController {
-        let vc = UIViewController()
-        if let fileURL = activityItems.first(where: { $0 is URL }) as? URL {
-            DispatchQueue.main.async {
-                TVWebFileTransferManager.shared.startExport(fileURL: fileURL, title: "Export File", presentingVC: vc)
-            }
-        }
-        return vc
-    }
-
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
-}
-
-
-#endif

@@ -23,11 +23,7 @@ public final class CellularRefreshManager: @unchecked Sendable {
     private init() {}
 
     public var isSupported: Bool {
-        #if os(tvOS)
-        return false
-        #else
         return true
-        #endif
     }
 
     public var isEnabled: Bool {

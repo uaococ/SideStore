@@ -92,26 +92,18 @@ class MyAppsViewController: UICollectionViewController
         self.collectionView.dataSource = self.dataSource
         self.collectionView.prefetchDataSource = self.dataSource
         self.dataSource.contentView = self.collectionView
-        #if !os(tvOS)
         self.collectionView.dragDelegate = self
         self.collectionView.dropDelegate = self
         self.collectionView.dragInteractionEnabled = false
-        #endif
                 
         self.collectionView.register(InstalledAppsCollectionHeaderView.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: "ActiveAppsHeader")
         self.collectionView.register(InstalledAppsCollectionHeaderView.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: "InactiveAppsHeader")
         
-        #if !os(tvOS)
         let refreshControl = UIRefreshControl()
         refreshControl.addTarget(self, action: #selector(MyAppsViewController.checkForUpdates(_:)), for: .primaryActionTriggered)
         self.collectionView.refreshControl = refreshControl
-        #endif
         
-        #if !os(tvOS)
         self.sideloadingProgressView = UIProgressView(progressViewStyle: .bar)
-        #else
-        self.sideloadingProgressView = UIProgressView(progressViewStyle: .default)
-        #endif
         self.sideloadingProgressView.translatesAutoresizingMaskIntoConstraints = false
         self.sideloadingProgressView.progressTintColor = .altPrimary
         self.sideloadingProgressView.progress = 0
@@ -850,14 +842,12 @@ private extension MyAppsViewController
                 }
             }
             
-            #if !os(tvOS)
             let interaction = INInteraction.refreshAllApps()
             do {
                 try await interaction.donate()
             } catch {
                 debugLog("Donate intent failed \(interaction.intent). \(error)")
             }
-            #endif
         }
     }
     
@@ -901,11 +891,7 @@ private extension MyAppsViewController
             from: self,
             barButtonItem: sender,
             onChooseFiles: { [weak self] in
-                #if !os(tvOS)
                 self?.presentDocumentPicker()
-                #else
-                self?.presentTVWebTransfer()
-                #endif
             },
             onConfirm: { [weak self] url in
                 self?.sideloadApp(at: url) { _ in }
@@ -913,7 +899,6 @@ private extension MyAppsViewController
         )
     }
     
-    #if !os(tvOS)
     private func presentDocumentPicker()
     {
         let supportedTypes = UTType.types(tag: "ipa", tagClass: .filenameExtension, conformingTo: nil)
@@ -922,23 +907,6 @@ private extension MyAppsViewController
         documentPickerViewController.delegate = self
         self.present(documentPickerViewController, animated: true, completion: nil)
     }
-    #else
-    private func presentTVWebTransfer()
-    {
-        TVWebFileTransferManager.shared.startImport(
-            acceptedExtensions: ["ipa"],
-            title: "Sideload IPA",
-            presentingVC: self
-        ) { [weak self] fileURL in
-            guard let fileURL = fileURL, let self else { return }
-            InstallAppDialog.present(ipaURL: fileURL, from: self) { [weak self] in
-                self?.sideloadApp(at: fileURL) { result in
-                    debugLog("Sideloaded app at \(fileURL) with result: \(result)")
-                }
-            }
-        }
-    }
-    #endif
     
     func sideloadApp(at url: URL, completion: @escaping (Result<Void, Error>) -> Void)
     {
@@ -996,21 +964,12 @@ private extension MyAppsViewController
     
     @objc func presentInactiveAppsAlert()
     {
-        var message: String
-        
-        if UserDefaults.standard.activeAppLimitIncludesExtensions
+        var message = NSLocalizedString("Non-developer Apple IDs are limited to 3 apps. Inactive apps are backed up and uninstalled so they don't count towards your total, but will be reinstalled with all their data when activated again.", comment: "")
+
+        if UserDefaults.standard.isAppLimitDisabled
         {
-            message = NSLocalizedString("Non-developer Apple IDs are limited to 3 apps and app extensions. Inactive apps don't count towards your total, but cannot be opened until activated.", comment: "")
-        }
-        else
-        {
-            message = NSLocalizedString("Non-developer Apple IDs are limited to 3 apps. Inactive apps are backed up and uninstalled so they don't count towards your total, but will be reinstalled with all their data when activated again.", comment: "")
-            
-            if UserDefaults.standard.isAppLimitDisabled
-            {
-                message += "\n\n"
-                message += NSLocalizedString("If you're using the MacDirtyCow exploit to remove the 3-app limit, you can install up to 10 apps and app extensions instead.", comment: "")
-            }
+            message += "\n\n"
+            message += NSLocalizedString("If you're using the MacDirtyCow exploit to remove the 3-app limit, you can install up to 10 apps and app extensions instead.", comment: "")
         }
                 
         let alertController = UIAlertController(title: NSLocalizedString("What are inactive apps?", comment: ""), message: message, preferredStyle: .alert)
@@ -1227,23 +1186,8 @@ private extension MyAppsViewController
             return completion(.success(()))
         }
 
-        let title: String
-        let message: String
-
-        if UserDefaults.standard.activeAppLimitIncludesExtensions {
-            if installedApp.appExtensions.isEmpty {
-                title = NSLocalizedString("Cannot Activate More than 3 Apps", comment: "")
-                message = NSLocalizedString("Non-developer Apple IDs are limited to 3 active apps and app extensions. Please choose an app to deactivate.", comment: "")
-            } else {
-                title = NSLocalizedString("Cannot Activate More than 3 Apps and App Extensions", comment: "")
-                let extCount = installedApp.appExtensions.count
-                let extText = extCount == 1 ? NSLocalizedString("app extension", comment: "") : NSLocalizedString("app extensions", comment: "")
-                message = String(format: NSLocalizedString("Non-developer Apple IDs are limited to 3 active apps and app extensions, and \"%@\" contains %@ %@. Please choose an app to deactivate.", comment: ""), installedApp.name, NSNumber(value: extCount), extText)
-            }
-        } else {
-            title = NSLocalizedString("Cannot Activate More than 3 Apps", comment: "")
-            message = NSLocalizedString("Non-developer Apple IDs are limited to 3 active apps. Please choose an app to deactivate.", comment: "")
-        }
+        let title = NSLocalizedString("Cannot Activate More than 3 Apps", comment: "")
+        let message = NSLocalizedString("Non-developer Apple IDs are limited to 3 active apps. Please choose an app to deactivate.", comment: "")
 
         let alertController = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alertController.addAction(UIAlertAction(title: UIAlertAction.cancel.title, style: UIAlertAction.cancel.style) { _ in
@@ -1390,16 +1334,7 @@ private extension MyAppsViewController
     func remove(_ installedApp: InstalledApp)
     {
         let title = String(format: NSLocalizedString("Remove “%@” from SideStore?", comment: ""), installedApp.name)
-        let message: String
-        
-        if UserDefaults.standard.isLegacyDeactivationSupported
-        {
-            message = NSLocalizedString("You must also delete it from the home screen to fully uninstall the app.", comment: "")
-        }
-        else
-        {
-            message = NSLocalizedString("This will also erase any backup data for this app.", comment: "")
-        }
+        let message = NSLocalizedString("This will also erase any backup data for this app.", comment: "")
 
         let alertController = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alertController.addAction(.cancel)
@@ -1553,7 +1488,6 @@ private extension MyAppsViewController
     {
         guard let backupURL = FileManager.default.backupDirectoryURL(for: installedApp) else { return }
         
-        #if !os(tvOS)
         let exportURL: URL
         if asZip {
             let zipURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(installedApp.name) Backup.zip")
@@ -1574,9 +1508,6 @@ private extension MyAppsViewController
         // documentPicker.delegate = self
         
         self.present(documentPicker, animated: true, completion: nil)
-        #else
-        TVWebFileTransferManager.shared.startExport(fileURL: backupURL, title: "Export App Backup", presentingVC: self)
-        #endif
     }
     
     func deleteBackup(for installedApp: InstalledApp)
@@ -1612,27 +1543,12 @@ private extension MyAppsViewController
     
     func chooseIcon(for installedApp: InstalledApp)
     {
-        #if !os(tvOS)
         self._imagePickerInstalledApp = installedApp
         
         let imagePicker = UIImagePickerController()
         imagePicker.delegate = self
         imagePicker.allowsEditing = true
         self.present(imagePicker, animated: true, completion: nil)
-        #else
-        TVWebFileTransferManager.shared.startImport(
-            acceptedExtensions: ["png", "jpg", "jpeg"],
-            title: "Upload Custom App Icon",
-            presentingVC: self
-        ) { [weak self] fileURL in
-            guard let self = self, let fileURL = fileURL else { return }
-            if let data = try? Data(contentsOf: fileURL), let image = UIImage(data: data) {
-                DispatchQueue.main.async {
-                    self.changeIcon(for: installedApp, to: image)
-                }
-            }
-        }
-        #endif
     }
     
     func changeIcon(for installedApp: InstalledApp, to image: UIImage?)
@@ -1718,19 +1634,12 @@ private extension MyAppsViewController
         )
     }
     
-    #if !os(tvOS)
     @objc func checkForUpdates(_ sender: UIRefreshControl)
     {
         self.performCheckForUpdates {
             sender.endRefreshing()
         }
     }
-    #else
-    @objc func checkForUpdates()
-    {
-        self.performCheckForUpdates(completion: nil)
-    }
-    #endif
     
     private func performCheckForUpdates(completion: (() -> Void)? = nil)
     {
@@ -2030,10 +1939,9 @@ extension MyAppsViewController
         {
             backupSubmenuActions.append(backupAction)
         }
-        else if UTType(installedApp.installedAppUTI) != nil, !UserDefaults.standard.isLegacyDeactivationSupported
+        else if UTType(installedApp.installedAppUTI) != nil
         {
-            // Allow backing up inactive apps if they are still installed,
-            // but on an iOS version that no longer supports legacy deactivation.
+            // Allow backing up inactive apps if they are still installed.
             // This handles edge case where you can't install more apps until you
             // delete some, but can't activate inactive apps again to back them up first.
             backupSubmenuActions.append(backupAction)
@@ -2152,7 +2060,7 @@ extension MyAppsViewController
                 // Legacy sideloaded app, so can't detect if it's deleted.
                 actions.append(removeAction)
             }
-            else if !UserDefaults.standard.isLegacyDeactivationSupported && !installedApp.isActive
+            else if !installedApp.isActive
             {
                 // Inactive apps are actually deleted, so we need another way
                 // for user to remove them from AltStore.
@@ -2220,7 +2128,6 @@ extension MyAppsViewController
         return menu
     }
     
-    #if !os(tvOS)
     override func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration?
     {
         guard !self.isRefreshingAllApps else { return nil }
@@ -2256,7 +2163,6 @@ extension MyAppsViewController
     {
         return self.collectionView(collectionView, previewForHighlightingContextMenuWithConfiguration: configuration)
     }
-    #endif
 }
 
 extension MyAppsViewController: UICollectionViewDelegateFlowLayout
@@ -2314,7 +2220,6 @@ extension MyAppsViewController: UICollectionViewDelegateFlowLayout
     }
 }
 
-#if !os(tvOS)
 extension MyAppsViewController: UICollectionViewDragDelegate
 {
     func collectionView(_ collectionView: UICollectionView, itemsForBeginning session: UIDragSession, at indexPath: IndexPath) -> [UIDragItem]
@@ -2496,7 +2401,6 @@ extension MyAppsViewController: UICollectionViewDropDelegate
         }
     }
 }
-#endif
 
 extension MyAppsViewController: NSFetchedResultsControllerDelegate
 {
@@ -2585,7 +2489,6 @@ extension MyAppsViewController: NSFetchedResultsControllerDelegate
     }
 }
 
-#if !os(tvOS)
 extension MyAppsViewController: UIDocumentPickerDelegate
 {
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL])
@@ -2599,9 +2502,7 @@ extension MyAppsViewController: UIDocumentPickerDelegate
         }
     }
 }
-#endif
 
-#if !os(tvOS)
 extension MyAppsViewController: UIImagePickerControllerDelegate, UINavigationControllerDelegate
 {
     func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any])
@@ -2621,7 +2522,6 @@ extension MyAppsViewController: UIImagePickerControllerDelegate, UINavigationCon
         self._imagePickerInstalledApp = nil
     }
 }
-#endif
 
 extension MyAppsViewController {
     private func presentSetProfileAlert(for installedApp: InstalledApp) {

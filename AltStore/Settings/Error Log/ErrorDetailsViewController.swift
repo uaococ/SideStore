@@ -37,14 +37,12 @@ class ErrorDetailsViewController: UIViewController
         self.textView.alwaysBounceVertical = true
         self.textView.showsVerticalScrollIndicator = true
 
-        #if !os(tvOS)
         if let sheetController = self.navigationController?.sheetPresentationController
         {
             sheetController.detents = [.medium(), .large()]
             sheetController.selectedDetentIdentifier = .medium
             sheetController.prefersGrabberVisible = true
         }
-        #endif
     }
 
     override func viewDidLayoutSubviews()

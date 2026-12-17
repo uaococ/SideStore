@@ -36,7 +36,6 @@ final class PairingViewController: NSObject {
                 completion?(nil)
             }
         })
-        #if !os(tvOS)
         alert.addAction(UIAlertAction(title: NSLocalizedString("Select File", comment: ""), style: .default) { _ in
             let picker = UIDocumentPickerViewController(forOpeningContentTypes: PairingFileManager.supportedContentTypes)
             picker.delegate = self
@@ -44,7 +43,6 @@ final class PairingViewController: NSObject {
             vc.present(picker, animated: true)
             UserDefaults.standard.isPairingReset = false
         })
-        #endif
         
         let cancelTitle = isRetry ? NSLocalizedString("Skip", comment: "") : NSLocalizedString("Cancel", comment: "")
         alert.addAction(UIAlertAction(title: cancelTitle, style: .cancel) { _ in
@@ -155,7 +153,6 @@ final class PairingViewController: NSObject {
     }
 }
 
-#if !os(tvOS)
 extension PairingViewController: UIDocumentPickerDelegate {
     @MainActor
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
@@ -197,63 +194,6 @@ extension PairingViewController: UIDocumentPickerDelegate {
         self.completion?(nil)
     }
 }
-#else
-extension PairingViewController {
-    @MainActor
-    func startTVImport(on vc: UIViewController, isRetry: Bool, completion: ((URL?) -> Void)? = nil) {
-        self.completion = { url in
-            completion?(url)
-            self.completion = nil
-        }
-
-        let title = isRetry ? NSLocalizedString("Invalid Pairing File", comment: "") : NSLocalizedString("Pairing File Required", comment: "")
-        TVWebFileTransferManager.shared.startImport(
-            acceptedExtensions: AppConstants.Pairing.supportedExtensions,
-            title: title,
-            presentingVC: vc
-        ) { [weak self] tempURL in
-            guard let self = self else { return }
-            guard let tempURL = tempURL,
-                  let (pairingString, _) = try? PairingFileManager.shared.inspectPairingFile(from: tempURL) else {
-                if let completion = self.completion {
-                    completion(nil)
-                } else {
-                    self.showPairingWarningAndProceed(on: vc)
-                }
-                return
-            }
-
-            do {
-                try PairingFileManager.shared.savePairingFile(contents: pairingString)
-                let activeURL = PairingFileManager.shared.pairingFileURL(for: PairingFileManager.shared.activeProtocol)
-                if let completion = self.completion {
-                    completion(activeURL)
-                } else {
-                    Task { @MainActor in
-                        do {
-                            try await AppBootManager.shared.startMinimuxer(pairingFile: pairingString)
-                        } catch {
-                            debugLog("[PairingFile] startMinimuxer failed: \(error)")
-                            if await self.handlePotentialProtocolMismatch(on: vc, pairingContent: pairingString) {
-                                do {
-                                    try await AppBootManager.shared.startMinimuxer(pairingFile: pairingString)
-                                } catch {
-                                    debugLog("[PairingFile] startMinimuxer retry after protocol switch failed: \(error)")
-                                }
-                            }
-                        }
-                    }
-                }
-            } catch {
-                debugLog("[PairingFile] Failed to save uploaded pairing file: \(error)")
-                if let completion = self.completion {
-                    completion(nil)
-                }
-            }
-        }
-    }
-}
-#endif
 
 extension UIAlertController {
     func setMarkdownMessage(_ markdown: String) {

@@ -119,7 +119,6 @@ struct ProfileManagementView: View {
                             NavigationLink(destination: ProvisioningProfileDetailView(profile: profile, profileURL: ProfileManager.shared.profileURL(for: profile.uuid), certificatesViewModel: certificatesViewModel)) {
                                 ProfileManagementRowView(profile: profile, isRemote: viewModel.isRemoteProfile(profile), formatDate: formatDate)
                             }
-                            #if !os(tvOS)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 SwiftUI.Button(role: .destructive) {
                                     promptDelete(profile)
@@ -145,7 +144,6 @@ struct ProfileManagementView: View {
                                 }
                                 .tint(.blue)
                             }
-                            #endif
                             .contextMenu {
                                 if viewModel.canEditProfileOnPortal(profile) {
                                     SwiftUI.Button {
@@ -171,12 +169,8 @@ struct ProfileManagementView: View {
                     }
                 }
             }
-            #if !os(tvOS)
             .listStyle(InsetGroupedListStyle())
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search Profiles")
-            #else
-            .listStyle(GroupedListStyle())
-            #endif
 
             if let message = viewModel.toastMessage {
                 VStack {
@@ -212,7 +206,6 @@ struct ProfileManagementView: View {
         .refreshable {
             viewModel.loadProfiles(isPullToRefresh: true)
         }
-        #if !os(tvOS)
         .fileImporter(
             isPresented: $showFileImporter,
             allowedContentTypes: allowedImportTypes,
@@ -236,7 +229,6 @@ struct ProfileManagementView: View {
                 ActivityViewController(activityItems: [url])
             }
         }
-        #endif
         .sheet(item: $profileToEditOnPortal) { listed in
             NavigationView {
                 ProfilePortalDetailView(profile: listed, viewModel: devServicesViewModel, presentingViewController: presentingViewController)
@@ -378,35 +370,13 @@ struct ProfileManagementView: View {
     }
 
     private func importProfileAction() {
-        #if !os(tvOS)
         showFileImporter = true
-        #else
-        guard let topVC = presentingViewController ?? UIApplication.shared.topViewController() else { return }
-        TVWebFileTransferManager.shared.startImport(
-            acceptedExtensions: ["mobileprovision"],
-            title: "Import Provisioning Profile",
-            presentingVC: topVC
-        ) { fileURL in
-            guard let fileURL = fileURL else { return }
-            handleFileSelected(at: fileURL)
-        }
-        #endif
     }
 
     private func shareProfile(_ profile: ALTProvisioningProfile) {
         let fileURL = ProfileManager.shared.profileURL(for: profile.uuid)
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
-        #if !os(tvOS)
         profileToShareURL = fileURL
-        #else
-        guard let topVC = presentingViewController ?? UIApplication.shared.topViewController() else { return }
-        TVWebFileTransferManager.shared.startExport(
-            fileURL: fileURL,
-            title: "Export Provisioning Profile",
-            presentingVC: topVC,
-            completion: nil
-        )
-        #endif
     }
 
     private func formatDate(_ date: Date) -> String {

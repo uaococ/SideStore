@@ -99,11 +99,7 @@ final class SelectProfileViewController: UITableViewController {
 
     init(installedApp: InstalledApp) {
         self.installedApp = installedApp
-        #if !os(tvOS)
         super.init(style: .insetGrouped)
-        #else
-        super.init(style: .grouped)
-        #endif
     }
 
     required init?(coder: NSCoder) {
@@ -121,14 +117,12 @@ final class SelectProfileViewController: UITableViewController {
         self.view.backgroundColor = .settingsBackground
         self.tableView.backgroundColor = .settingsBackground
 
-        #if !os(tvOS)
         let appearance = UINavigationBarAppearance()
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = .settingsBackground
         appearance.titleTextAttributes = [.foregroundColor: UIColor.label]
         self.navigationItem.standardAppearance = appearance
         self.navigationItem.scrollEdgeAppearance = appearance
-        #endif
 
         self.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancelTapped))
 
@@ -169,15 +163,11 @@ final class SelectProfileViewController: UITableViewController {
         }
 
         let nav = UINavigationController(rootViewController: self)
-        #if !os(tvOS)
         nav.modalPresentationStyle = .pageSheet
         if let sheet = nav.sheetPresentationController {
             sheet.detents = [.medium(), .large()]
             sheet.prefersGrabberVisible = true
         }
-        #else
-        nav.modalPresentationStyle = .fullScreen
-        #endif
         presentingViewController.present(nav, animated: true)
     }
 
@@ -192,7 +182,7 @@ final class SelectProfileViewController: UITableViewController {
         let isCurrent = (currentAssigned?.uuid == profile.uuid)
         let matchingCert = ProfileManager.shared.getMatchingCertificate(for: profile)
 
-        if #available(iOS 16.0, tvOS 16.0, *) {
+        if #available(iOS 16.0, *) {
             cell.contentConfiguration = UIHostingConfiguration {
                 ProfileRowItemView(profile: profile, isCurrent: isCurrent, matchingCert: matchingCert)
             }

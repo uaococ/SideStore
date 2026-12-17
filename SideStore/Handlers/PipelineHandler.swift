@@ -99,12 +99,7 @@ final class PipelineHandler: PipelineExecutionHandler,
         }
         
         return try await withCheckedThrowingContinuation { continuation in
-            let firstSentence: String
-            if UserDefaults.standard.activeAppLimitIncludesExtensions {
-                firstSentence = NSLocalizedString("Non-developer Apple IDs are limited to 3 active apps and app extensions.", comment: "")
-            } else {
-                firstSentence = NSLocalizedString("Non-developer Apple IDs are limited to creating 10 App IDs per week.", comment: "")
-            }
+            let firstSentence = NSLocalizedString("Non-developer Apple IDs are limited to creating 10 App IDs per week.", comment: "")
             
             let message = firstSentence + " " + NSLocalizedString("Would you like to remove this app's extensions so they don't count towards your limit? There are \(appBundle.appExtensions.count) Extensions", comment: "")
             
@@ -129,7 +124,6 @@ final class PipelineHandler: PipelineExecutionHandler,
                 
                 let suiview = popoverContentController.view!
                 suiview.translatesAutoresizingMaskIntoConstraints = false
-                #if !os(tvOS)
                 popoverContentController.modalPresentationStyle = .popover
                 
                 if let popoverPresentationController = popoverContentController.popoverPresentationController {
@@ -140,10 +134,6 @@ final class PipelineHandler: PipelineExecutionHandler,
                 } else {
                     continuation.resume(throwing: OperationError.invalidParameters("RemoveAppExtensionsOperation: popoverContentController.popoverPresentationController is nil"))
                 }
-                #else
-                popoverContentController.modalPresentationStyle = .blurOverFullScreen
-                presenter.present(popoverContentController, animated: true)
-                #endif
             })
             
             presenter.present(alertController, animated: true) {
@@ -491,7 +481,6 @@ final class PipelineHandler: PipelineExecutionHandler,
             let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
 
             alert.addAction(UIAlertAction(title: NSLocalizedString("Choose from Photos", comment: ""), style: .default) { _ in
-                #if !os(tvOS)
                 let pickerDelegate = ImagePickerDelegateHandler { image in
                     guard let image = image,
                           let icon = image.resizing(toFill: CGSize(width: 256, height: 256)),
@@ -515,29 +504,6 @@ final class PipelineHandler: PipelineExecutionHandler,
                 imagePicker.delegate = pickerDelegate
                 objc_setAssociatedObject(imagePicker, "pickerDelegate", pickerDelegate, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
                 presenter.present(imagePicker, animated: true)
-                #else
-                TVWebFileTransferManager.shared.startImport(
-                    acceptedExtensions: ["png", "jpg", "jpeg"],
-                    title: "Upload Custom App Icon",
-                    presentingVC: presenter
-                ) { fileURL in
-                    guard let fileURL = fileURL,
-                          let data = try? Data(contentsOf: fileURL),
-                          let image = UIImage(data: data),
-                          let icon = image.resizing(toFill: CGSize(width: 256, height: 256)),
-                          let iconData = icon.pngData() else {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-                    let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("CustomIcon_\(UUID().uuidString).png")
-                    do {
-                        try iconData.write(to: tempURL, options: .atomic)
-                        continuation.resume(returning: tempURL)
-                    } catch {
-                        continuation.resume(throwing: error)
-                    }
-                }
-                #endif
             })
 
             alert.addAction(UIAlertAction(title: NSLocalizedString("Keep Original Icon", comment: ""), style: .default) { _ in
@@ -591,13 +557,11 @@ final class PipelineHandler: PipelineExecutionHandler,
                 continuation.resume(throwing: OperationError.cancelled)
             })
 
-            #if !os(tvOS)
             if let popover = alert.popoverPresentationController {
                 popover.sourceView = presenter.view
                 popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 0, height: 0)
                 popover.permittedArrowDirections = []
             }
-            #endif
 
             presenter.present(alert, animated: true)
         }

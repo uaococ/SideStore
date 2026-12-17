@@ -164,7 +164,6 @@ struct MachOResourceViewer: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        #if !os(tvOS)
         .listStyle(InsetGroupedListStyle())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -181,9 +180,6 @@ struct MachOResourceViewer: View {
         .sheet(isPresented: $showingShareSheet) {
             ActivityViewController(items: [dumpText])
         }
-        #else
-        .listStyle(GroupedListStyle())
-        #endif
         .navigationTitle(url.lastPathComponent)
         .onAppear {
             guard !isLoaded else { return }

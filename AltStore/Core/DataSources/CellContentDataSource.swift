@@ -63,21 +63,17 @@ open class CellContentDataSource<ContentType, CellType: UIView & CellContentCell
     }
     
     private var isPlaceholderViewVisible: Bool = false
-    #if !os(tvOS)
     private var previousSeparatorStyle: UITableViewCell.SeparatorStyle = .none
-    #endif
     private var previousScrollEnabled: Bool = true
     private var previousBackgroundView: UIView?
 
     private func showPlaceholderView() {
         guard !isPlaceholderViewVisible, let placeholderView, let contentView else { return }
         isPlaceholderViewVisible = true
-        #if !os(tvOS)
         if let tableView = contentView as? UITableView {
             previousSeparatorStyle = tableView.separatorStyle
             tableView.separatorStyle = .none
         }
-        #endif
         previousScrollEnabled = contentView.isScrollEnabled
         contentView.isScrollEnabled = false
         previousBackgroundView = (contentView as? UITableView)?.backgroundView ?? (contentView as? UICollectionView)?.backgroundView
@@ -88,11 +84,9 @@ open class CellContentDataSource<ContentType, CellType: UIView & CellContentCell
     private func hidePlaceholderView() {
         guard isPlaceholderViewVisible, let contentView else { return }
         isPlaceholderViewVisible = false
-        #if !os(tvOS)
         if let tableView = contentView as? UITableView {
             tableView.separatorStyle = previousSeparatorStyle
         }
-        #endif
         contentView.isScrollEnabled = previousScrollEnabled
         (contentView as? UITableView)?.backgroundView = previousBackgroundView
         (contentView as? UICollectionView)?.backgroundView = previousBackgroundView

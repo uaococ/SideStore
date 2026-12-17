@@ -13,7 +13,7 @@ import AppIntents
 //
 // Would prefer to just conform ALTLocalizedError to CustomLocalizedStringResourceConvertible,
 // but that can't be done without raising minimum version for ALTLocalizedError to iOS 16 :/
-@available(iOS 16, tvOS 16, *)
+@available(iOS 16, *)
 class IntentError: NSError, CustomLocalizedStringResourceConvertible, @unchecked Sendable
 {
     var localizedStringResource: LocalizedStringResource {
@@ -32,7 +32,7 @@ class IntentError: NSError, CustomLocalizedStringResourceConvertible, @unchecked
     }
 }
 
-@available(iOS 17.0, tvOS 17.0, *)
+@available(iOS 17.0, *)
 struct InstallIPAIntent: AppIntent, ProgressReportingIntent
 {
     static var title: LocalizedStringResource = "Install IPA"
@@ -85,7 +85,7 @@ struct InstallIPAIntent: AppIntent, ProgressReportingIntent
 }
 
 
-@available(iOS 17.0, tvOS 17.0, *)
+@available(iOS 17.0, *)
 extension RefreshAllAppsIntent
 {
     private actor OperationActor
@@ -99,7 +99,7 @@ extension RefreshAllAppsIntent
     }
 }
 
-@available(iOS 17.0, tvOS 17.0, *)
+@available(iOS 17.0, *)
 struct RefreshAllAppsIntent: AppIntent, CustomIntentMigratedAppIntent, PredictableIntent, ProgressReportingIntent, ForegroundContinuableIntent
 {
     static let intentClassName = "RefreshAllIntent"
@@ -184,7 +184,7 @@ struct RefreshAllAppsIntent: AppIntent, CustomIntentMigratedAppIntent, Predictab
     }
 }
 
-@available(iOS 17.0, tvOS 17.0, *)
+@available(iOS 17.0, *)
 private extension RefreshAllAppsIntent
 {
     func refreshAllApps() async throws

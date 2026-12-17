@@ -22,13 +22,9 @@ public extension ProcessInfo {
     }
 
     var platformName: String {
-        #if os(tvOS)
-            return "tvOS"
-        #else
             if machineModel.hasPrefix("iPad") {
                 return "iPadOS"
             }
             return "iOS"
-        #endif
     }
 }
