@@ -706,19 +706,9 @@ private extension MyAppsViewController
         }
     }
     
-    /// The beta toggle or track changed: the stored "latest version" per app was re-selected, so rebuild the updates list.
+    /// The beta toggle or track changed: the stored "latest version" per app was re-selected, so refresh the list and badge.
     @objc func didReapplyReleaseTracks(_ notification: Notification)
     {
-        
-        do
-        {
-            try self.updatesDataSource.fetchedResultsController.performFetch()
-        }
-        catch
-        {
-            debugLog("[SideStore] Failed to refetch updates after release track change: \(error)")
-        }
-        
         self.collectionView.reloadData()
         self.update()
     }
