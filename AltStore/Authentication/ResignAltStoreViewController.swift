@@ -27,7 +27,8 @@ final class ResignAltStoreViewController: UIViewController
         self.placeholderView.textLabel.isHidden = true
         
         self.placeholderView.detailTextLabel.textAlignment = .left
-        self.placeholderView.detailTextLabel.textColor = UIColor.white.withAlphaComponent(0.6)
+        self.placeholderView.detailTextLabel.font = UIFont.systemFont(ofSize: 14)
+        self.placeholderView.detailTextLabel.textColor = .secondaryLabel
         
         let isFreeTeam = self.isFreeTeam
         let reason = self.mismatchReason ?? (isFreeTeam ? .freeAccountLimitRevoked : .revoked)
@@ -67,32 +68,32 @@ final class ResignAltStoreViewController: UIViewController
         let paragraph2 = NSLocalizedString("This reinstallation registers the new signature with the OS and will terminate SideStore. You can reopen SideStore immediately once reinstallation is completed.", comment: "")
         
         let fullText = "\(header)\n\n\(paragraph1)\n\n\(paragraph2)"
-        let attributedString = NSMutableAttributedString(string: fullText)
+        let attributedString = NSMutableAttributedString(string: fullText, attributes: [.font: UIFont.systemFont(ofSize: 14), .foregroundColor: UIColor.secondaryLabel])
         
         if let headerRange = fullText.range(of: header) {
             let nsRange = NSRange(headerRange, in: fullText)
-            attributedString.addAttribute(.foregroundColor, value: UIColor.white, range: nsRange)
+            attributedString.addAttributes([.font: UIFont.boldSystemFont(ofSize: 17), .foregroundColor: UIColor.label], range: nsRange)
         }
         
         self.placeholderView.detailTextLabel.attributedText = attributedString
         
         // Separator Line
         let separator = UIView()
-        separator.backgroundColor = UIColor.white.withAlphaComponent(0.2)
+        separator.backgroundColor = .separator
         separator.translatesAutoresizingMaskIntoConstraints = false
         separator.heightAnchor.constraint(equalToConstant: 1).isActive = true
         
         // Reason Bold Prefix
         let reasonLabel = UILabel()
         reasonLabel.text = NSLocalizedString("Reason:", comment: "")
-        reasonLabel.textColor = .white
+        reasonLabel.textColor = .label
         reasonLabel.font = UIFont.boldSystemFont(ofSize: 14)
         reasonLabel.setContentHuggingPriority(.required, for: .horizontal)
         
         // Reason Description
         let reasonTextLabel = UILabel()
         reasonTextLabel.text = reasonText
-        reasonTextLabel.textColor = UIColor.white.withAlphaComponent(0.6)
+        reasonTextLabel.textColor = .secondaryLabel
         reasonTextLabel.font = UIFont.systemFont(ofSize: 14)
         reasonTextLabel.numberOfLines = 0
         

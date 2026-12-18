@@ -56,7 +56,7 @@ class NavigationBar: UINavigationBar
         
         if let tintColor = self.barTintColor
         {
-            let textAttributes = [NSAttributedString.Key.foregroundColor: UIColor.white]
+            let textAttributes = [NSAttributedString.Key.foregroundColor: UIColor.label]
             
             standardAppearance.backgroundColor = tintColor
             standardAppearance.titleTextAttributes = textAttributes

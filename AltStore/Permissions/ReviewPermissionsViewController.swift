@@ -67,12 +67,12 @@ class ReviewPermissionsViewController: UICollectionViewController
         super.viewDidLoad()
         
         let buttonAppearance = UIBarButtonItemAppearance(style: .plain)
-        buttonAppearance.normal.titleTextAttributes = [.foregroundColor: UIColor.white]
+        buttonAppearance.normal.titleTextAttributes = [.foregroundColor: UIColor.label]
         
         let appearance = UINavigationBarAppearance()
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = .settingsBackground
-        appearance.titleTextAttributes = [.foregroundColor: UIColor.white]
+        appearance.titleTextAttributes = [.foregroundColor: UIColor.label]
         appearance.buttonAppearance = buttonAppearance
         self.navigationItem.standardAppearance = appearance
         
@@ -118,7 +118,7 @@ extension ReviewPermissionsViewController
             
             var configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
             configuration.showsSeparators = true
-            configuration.separatorConfiguration.color = UIColor.white.withAlphaComponent(0.2)
+            configuration.separatorConfiguration.color = .separator
             configuration.separatorConfiguration.bottomSeparatorInsets.leading = 20
             configuration.backgroundColor = .clear
             
@@ -173,8 +173,10 @@ extension ReviewPermissionsViewController
     {
         self.headerRegistration = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { (headerView, elementKind, indexPath) in
             var configuration = UIListContentConfiguration.prominentInsetGroupedHeader()
-            configuration.textProperties.color = .white
-            configuration.secondaryTextProperties.color = .white.withAlphaComponent(0.8)
+            configuration.textProperties.font = UIFont.boldSystemFont(ofSize: 14)
+            configuration.textProperties.color = .label
+            configuration.secondaryTextProperties.font = UIFont.systemFont(ofSize: 14)
+            configuration.secondaryTextProperties.color = .secondaryLabel
             configuration.textToSecondaryTextVerticalPadding = 8
             
             switch Section(rawValue: indexPath.section)!
@@ -276,10 +278,10 @@ extension ReviewPermissionsViewController
         config.directionalLayoutMargins.top = 20
         config.directionalLayoutMargins.bottom = 20
         
-        config.secondaryTextProperties.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        config.secondaryTextProperties.color = .white.withAlphaComponent(0.8)
+        config.secondaryTextProperties.font = UIFont.systemFont(ofSize: 14)
+        config.secondaryTextProperties.color = .secondaryLabel
         
-        config.imageProperties.tintColor = .white
+        config.imageProperties.tintColor = .label
         config.imageToTextPadding = 20
         config.directionalLayoutMargins.leading = 20
         
@@ -298,12 +300,9 @@ extension ReviewPermissionsViewController
         cell.contentConfiguration = config
         
         var backgroundConfiguration = UIBackgroundConfiguration.clear()
-        backgroundConfiguration.backgroundColor = .white.withAlphaComponent(0.25)
-        backgroundConfiguration.visualEffect = UIVibrancyEffect(blurEffect: .init(style: .systemMaterial), style: .fill)
+        backgroundConfiguration.backgroundColor = .secondarySystemGroupedBackground
         cell.backgroundConfiguration = backgroundConfiguration
-        
-        // Ensure text is legible on gradient background.
-        cell.overrideUserInterfaceStyle = .dark
+        cell.overrideUserInterfaceStyle = .unspecified
     }
 }
 
