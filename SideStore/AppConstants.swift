@@ -36,7 +36,7 @@ public enum AppConstants {
     }
     
     public enum Sources {
-        public static let fetchTimeout: TimeInterval  = 3.0
+        public static let fetchTimeout: TimeInterval  = 30.0
     }
     
     public enum Bonjour {

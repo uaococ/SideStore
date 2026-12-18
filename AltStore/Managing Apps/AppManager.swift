@@ -323,7 +323,10 @@ final class AppManager: ObservableObject, @unchecked Sendable
                     debugLog("Failed to save managedObjectContext in fetchSources: \(error.localizedDescription)")
                 }
                 
-                if !errors.isEmpty {
+                if !errors.isEmpty && fetchedSources.isEmpty {
+                    // Only fail the whole batch when every source failed.
+                    // Partial failures are recorded on each source (source.error)
+                    // and shown in the Sources list, without a launch error toast.
                     let sourcesSet = Set(sourceData.compactMap { managedObjectContext.object(with: $0.objectID) as? Source })
                     completionHandler(.failure(.init(sources: sourcesSet, errors: errors, context: managedObjectContext)))
                 } else {
