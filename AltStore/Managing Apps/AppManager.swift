@@ -269,7 +269,11 @@ final class AppManager: ObservableObject, @unchecked Sendable
             }
             
             guard !sourceData.isEmpty else {
-                completionHandler(.failure(.init(OperationError.noSources)))
+                // No sources added is a valid state, not an error:
+                // succeed with an empty set so launch/background refresh
+                // don't report "Some sources were unable to load".
+                completionHandler(.success(([], managedObjectContext)))
+                NotificationCenter.default.post(name: AppManager.didFetchSourceNotification, object: self)
                 return
             }
             
@@ -351,21 +355,6 @@ final class AppManager: ObservableObject, @unchecked Sendable
                 completionHandler(.failure(error))
             }
         }
-    }
-    
-    @discardableResult
-    func updateKnownSources(completionHandler: @escaping (Result<([KnownSource], [KnownSource]), Error>) -> Void) -> UpdateKnownSourcesOperation
-    {
-        let updateKnownSourcesOperation = UpdateKnownSourcesOperation()
-        Task.detached(priority: .utility) {
-            do {
-                let result = try await updateKnownSourcesOperation.execute()
-                completionHandler(.success(result))
-            } catch {
-                completionHandler(.failure(error))
-            }
-        }
-        return updateKnownSourcesOperation
     }
     
     func updateAllSources(completion: @escaping (Result<Void, Error>) -> Void)

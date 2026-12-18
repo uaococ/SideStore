@@ -270,23 +270,8 @@ final class VerifyAppOperation: BasePipelineOperation<InstallAppOperationContext
             return true
         }
         
-        do {
-            guard missingPermissions.isEmpty else {
-                throw VerificationError.undeclaredPermissions(missingPermissions, app: appBundle)
-            }
-        } catch let error as VerificationError where error.code == .undeclaredPermissions {
-            if let recommendedSources = UserDefaults.standard.recommendedSources, let (sourceID, sourceURL) = await $storeApp.perform({
-                $0.source.map { ($0.identifier, $0.sourceURL) }
-            }) {
-                let normalizedSourceURL = try? sourceURL.normalized()
-                
-                let isRecommended = recommendedSources.contains { $0.identifier == sourceID || (try? $0.sourceURL?.normalized()) == normalizedSourceURL }
-                guard !isRecommended else {
-                    return
-                }
-            }
-            
-            throw error
+        guard missingPermissions.isEmpty else {
+            throw VerificationError.undeclaredPermissions(missingPermissions, app: appBundle)
         }
     }
 }

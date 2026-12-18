@@ -58,14 +58,6 @@ final class FetchSourceOperation: BaseStandaloneOperation<StandaloneOperationCon
         
         let dbContext = self.context.dbBackgroundContext
         
-        if let source = self.source {
-            // Check if source is blocked before fetching it.
-            let sourceObjectID = source.objectID
-            try dbContext.performAndWait {
-                try self.verifyExistingSource(sourceObjectID)
-            }
-        }
-        
         var request = URLRequest(url: self.sourceURL)
         request.cachePolicy = .reloadIgnoringLocalCacheData     // don't use local caching
         request.timeoutInterval = AppConstants.Sources.fetchTimeout
@@ -106,11 +98,6 @@ final class FetchSourceOperation: BaseStandaloneOperation<StandaloneOperationCon
             dataTask.resume()
             self.dataTask = dataTask
         }
-    }
-    
-    private func verifyExistingSource(_ sourceObjectID: NSManagedObjectID) throws {
-        let source = self.context.dbBackgroundContext.object(with: sourceObjectID) as! Source
-        try self.verifySourceNotBlocked(source, response: nil)
     }
     
     private func performDecodeAndSave(data: Data, response: URLResponse, childContext: NSManagedObjectContext) throws -> String {
@@ -181,8 +168,6 @@ final class FetchSourceOperation: BaseStandaloneOperation<StandaloneOperationCon
     }
     
     private func verify(_ source: Source, response: URLResponse) throws {
-        try self.verifySourceNotBlocked(source, response: response)
-        
         var bundleIDs = Set<String>()
         var duplicateApps = [StoreApp]()
         
@@ -246,21 +231,4 @@ final class FetchSourceOperation: BaseStandaloneOperation<StandaloneOperationCon
         }
     }
     
-    private func verifySourceNotBlocked(_ source: Source, response: URLResponse?) throws {
-        guard let blockedSources = UserDefaults.standard.blockedSources else { return }
-        
-        for blockedSource in blockedSources {
-            guard
-                source.identifier != blockedSource.identifier,
-                source.sourceURL.absoluteString.lowercased() != blockedSource.sourceURL?.absoluteString.lowercased()
-            else { throw SourceError.blocked(source, bundleIDs: blockedSource.bundleIDs, existingSource: self.source) }
-            
-            if let responseURL = response?.url {
-                // responseURL may differ from source.sourceURL (e.g. due to redirects), so double-check it's also not blocked.
-                guard responseURL.absoluteString.lowercased() != blockedSource.sourceURL?.absoluteString.lowercased() else {
-                    throw SourceError.blocked(source, bundleIDs: blockedSource.bundleIDs, existingSource: self.source)
-                }
-            }
-        }
-    }
 }

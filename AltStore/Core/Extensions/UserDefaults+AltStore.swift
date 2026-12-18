@@ -362,10 +362,6 @@ public extension UserDefaults
         set { self.set(newValue, forKey: #function) }
     }
     
-    @objc var defaultSourceIDs: [String]? {
-        get { self.stringArray(forKey: "defaultSourceIDs") }
-        set { self.set(newValue, forKey: "defaultSourceIDs") }
-    }
     @objc var defaultServerURL: String? {
         get { self.string(forKey: "defaultServerURL") }
         set { self.set(newValue, forKey: "defaultServerURL") }

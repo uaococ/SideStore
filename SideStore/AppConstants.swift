@@ -37,7 +37,6 @@ public enum AppConstants {
     
     public enum Sources {
         public static let fetchTimeout: TimeInterval  = 3.0
-        public static let defaultSourcesURL           = URL(string: "https://sidestore.io/default-sources")!
     }
     
     public enum Bonjour {

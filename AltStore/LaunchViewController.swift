@@ -164,7 +164,6 @@ final class LaunchViewController: UIViewController {
             if !UserDefaults.standard.hasCompletedOnboarding {
                 await AppManager.shared.reconcileInstalledApps()
                 AppManager.shared.updateAllSources { _ in }
-                updateKnownSources()
                 didFinishLaunching = true
                 return
             }
@@ -185,7 +184,6 @@ final class LaunchViewController: UIViewController {
             toastView.addTarget(self.destinationViewController, action: #selector(TabBarController.presentSources), for: .touchUpInside)
             toastView.show(in: self.destinationViewController!.selectedViewController ?? self.destinationViewController!)
         }
-        updateKnownSources()
         splashViewModel.updateStatus(NSLocalizedString("Almost there…", comment: ""))
 
         let elapsed = abs(startTime.timeIntervalSinceNow)
@@ -232,29 +230,4 @@ final class LaunchViewController: UIViewController {
         }
     }
 
-    func updateKnownSources() {
-        AppManager.shared.updateKnownSources { result in
-            switch result {
-            case .failure(let error): debugLog("[SideStore] Failed to update known sources: \(error)")
-            case .success((_, let blockedSources)):
-                DatabaseManager.shared.persistentContainer.performBackgroundTask { context in
-                    let blockedSourceIDs = Set(blockedSources.lazy.map { $0.identifier })
-                    let blockedSourceURLs = Set(blockedSources.lazy.compactMap { $0.sourceURL })
-                    let predicate = NSPredicate(format: "%K IN %@ OR %K IN %@", #keyPath(Source.identifier), blockedSourceIDs, #keyPath(Source.sourceURL), blockedSourceURLs)
-                    let sourceErrors = Source.all(satisfying: predicate, in: context).map { source in
-                        let blocked = blockedSources.first { $0.identifier == source.identifier }
-                        return SourceError.blocked(source, bundleIDs: blocked?.bundleIDs, existingSource: source)
-                    }
-                    guard !sourceErrors.isEmpty else { return }
-                    Task {
-                        for error in sourceErrors {
-                            let title = String(format: NSLocalizedString("“%@” Blocked", comment: ""), error.$source.name)
-                            let message = [error.localizedDescription, error.recoverySuggestion].compactMap { $0 }.joined(separator: "\n\n")
-                            await self.presentAlert(title: title, message: message)
-                        }
-                    }
-                }
-            }
-        }
-    }
 }

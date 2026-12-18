@@ -16,7 +16,6 @@ extension SourceError
         case duplicateBundleID
         case duplicateVersion
         
-        case blocked
         case changedID
         case duplicate
         
@@ -31,7 +30,6 @@ extension SourceError
     static func duplicateBundleID(_ bundleID: String, source: Source) -> SourceError { SourceError(code: .duplicateBundleID, source: source, bundleID: bundleID) }
     static func duplicateVersion(_ version: String, for app: StoreApp, source: Source) -> SourceError { SourceError(code: .duplicateVersion, source: source, app: app, version: version) }
     
-    static func blocked(_ source: Source, bundleIDs: [String]?, existingSource: Source?) -> SourceError { SourceError(code: .blocked, source: source, existingSource: existingSource, bundleIDs: bundleIDs) }
     static func changedID(_ identifier: String, previousID: String, source: Source) -> SourceError { SourceError(code: .changedID, source: source, sourceID: identifier, previousSourceID: previousID) }
     static func duplicate(_ source: Source, existingSource: Source?) -> SourceError { SourceError(code: .duplicate, source: source, existingSource: existingSource) }
     
@@ -64,7 +62,6 @@ struct SourceError: ALTLocalizedError
     @Managed var existingSource: Source?
     var version: String?
     var bundleID: String?
-    var bundleIDs: [String]?
         
     // Store in userInfo so they can be viewed from Error Log.
     @UserInfoValue var sourceID: String?
@@ -103,10 +100,6 @@ struct SourceError: ALTLocalizedError
             }
             
             let failureReason = String(format: NSLocalizedString("The source “%@” contains %@ for %@.", comment: ""), self.$source.name, versionFragment, appFragment)
-            return failureReason
-            
-        case .blocked:
-            let failureReason = String(format: NSLocalizedString("The source “%@” has been blocked by SideStore for security reasons.", comment: ""), self.$source.name)
             return failureReason
             
         case .changedID:
@@ -151,33 +144,6 @@ struct SourceError: ALTLocalizedError
     var recoverySuggestion: String? {
         switch self.code
         {
-        case .blocked:
-            if self.existingSource != nil
-            {
-                // Source already added, so tell them to remove it + any installed apps.
-                let baseMessage = NSLocalizedString("For your protection, please remove the source and uninstall", comment: "")
-                
-                if let blockedAppNames = self.blockedAppNames
-                {
-                    let recoverySuggestion = baseMessage + " " + NSLocalizedString("the following apps:", comment: "") + "\n\n" + blockedAppNames.joined(separator: "\n")
-                    return recoverySuggestion
-                }
-                else
-                {
-                    let recoverySuggestion = baseMessage + " " + NSLocalizedString("all apps downloaded from it.", comment: "")
-                    return recoverySuggestion
-                }
-            }
-            else
-            {
-                // Source is not already added, so no need to tell users to remove it.
-                // Instead, we just list all affected apps (if provided).
-                guard let blockedAppNames else { return nil }
-                
-                let recoverySuggestion = NSLocalizedString("The following apps have been flagged:", comment: "") + "\n\n" + blockedAppNames.joined(separator: "\n")
-                return recoverySuggestion
-            }
-            
         case .changedID: return NSLocalizedString("A source cannot change its identifier once added. This source can no longer be updated.", comment: "")
         case .duplicate:
             let recoverySuggestion = NSLocalizedString("Please remove the existing source in order to add this one.", comment: "")
@@ -192,38 +158,3 @@ struct SourceError: ALTLocalizedError
     }
 }
 
-private extension SourceError
-{
-    var blockedAppNames: [String]? {
-        let blockedAppNames: [String]?
-        
-        if let existingSource
-        {
-            // Blocked apps = all installed apps from this source.
-            blockedAppNames = self.$existingSource.perform { _ in
-                let storeApps = existingSource.apps.lazy.filter { $0.installedApp != nil }
-                guard !storeApps.isEmpty else { return nil }
-                
-                let appNames = storeApps.map { "\($0.name) (\($0.bundleIdentifier))" }
-                return Array(appNames)
-            }
-        }
-        else if let bundleIDs
-        {
-            // Blocked apps = explicitly listed bundleIDs in blocked source JSON entry.
-            blockedAppNames = self.$source.perform { source in
-                bundleIDs.compactMap { (bundleID) in
-                    guard let storeApp = source._apps.lazy.compactMap({ $0 as? StoreApp }).first(where: { $0.bundleIdentifier == bundleID }) else { return nil }
-                    return "\(storeApp.name) (\(storeApp.bundleIdentifier))"
-                }
-            }
-        }
-        else
-        {
-            blockedAppNames = nil
-        }
-
-        let sortedNames = blockedAppNames?.sorted { $0.localizedCompare($1) == .orderedAscending }
-        return sortedNames
-    }
-}
